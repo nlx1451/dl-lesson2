@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>影像分類器互動練習</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* Layout: one reading column (max 1040px), five stacked lab sections separated by hairlines, sticky section nav under a thin purple band */
+:root{
+  --accent:#7F1185; --accent-soft:#F1E3F2; --accent-text:#7F1185; --on-accent:#FFFFFF;
+  --ink:#000000; --text:#2B2B2B; --muted:#58585B; --line:#EBEBEB; --line-strong:#CFCDD1;
+  --bg:#FFFFFF; --panel:#FBF8FB;
+  --train:#0072B2; --val:#D55E00; --c3:#009E73; --c4:#E69F00; --c5:#CC79A7;
+  --good:#00704E; --bad:#C0392B;
+  --font:'Noto Sans TC','Microsoft JhengHei',sans-serif;
+  --mono:ui-monospace,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;
+  --navh:52px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --accent:#9B2BA2; --accent-soft:#35203A; --accent-text:#E3A9E8; --on-accent:#FFFFFF;
+    --ink:#F5F2F6; --text:#E3E0E5; --muted:#ABA6AF; --line:#2E2A31; --line-strong:#4B4550;
+    --bg:#161417; --panel:#1D1A1F;
+    --train:#4FA3DB; --val:#F07B2E; --c3:#2FC195; --c4:#F2B43A; --c5:#E39BC6;
+    --good:#4CC79A; --bad:#FF7A6B; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --accent:#9B2BA2; --accent-soft:#35203A; --accent-text:#E3A9E8; --on-accent:#FFFFFF;
+  --ink:#F5F2F6; --text:#E3E0E5; --muted:#ABA6AF; --line:#2E2A31; --line-strong:#4B4550;
+  --bg:#161417; --panel:#1D1A1F;
+  --train:#4FA3DB; --val:#F07B2E; --c3:#2FC195; --c4:#F2B43A; --c5:#E39BC6;
+  --good:#4CC79A; --bad:#FF7A6B; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.6;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1040px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.band{height:6px;background:var(--accent)}
+header.top .wrap{padding-block:18px 10px}
+.eyebrow{font-size:13px;color:var(--muted);letter-spacing:.02em;margin:0}
+h1{font-size:clamp(22px,4.4vw,30px);font-weight:700;color:var(--ink);margin:4px 0 0;line-height:1.3;text-wrap:balance}
+nav.secnav{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.secnav .wrap{display:flex;gap:6px;flex-wrap:wrap;padding-block:8px}
+nav.secnav a{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:4px;color:var(--text);text-decoration:none;font-size:15px;font-weight:500;white-space:nowrap}
+nav.secnav a b{font-family:var(--mono);color:var(--accent-text);font-weight:700}
+nav.secnav a.cur{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+nav.secnav a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--c4);outline-offset:2px}
+@media (max-width:560px){nav.secnav .wrap{flex-wrap:nowrap;overflow-x:auto;gap:5px;scrollbar-width:none}nav.secnav .wrap::-webkit-scrollbar{display:none}nav.secnav a{padding:0 8px;font-size:14px;min-height:40px;gap:4px;flex:none}}
+
+.sec{padding-block:32px 28px;border-top:1px solid var(--line);scroll-margin-top:calc(var(--navh) + env(safe-area-inset-top,0px) + 8px)}
+.sec:first-of-type{border-top:0}
+h2{font-size:clamp(20px,3.6vw,24px);font-weight:700;color:var(--ink);margin:0 0 6px;line-height:1.35;text-wrap:balance;display:flex;gap:10px;align-items:baseline}
+h2 .no{font-family:var(--mono);color:var(--accent-text);font-size:.85em}
+.lead{margin:0 0 16px;max-width:42em;color:var(--text)}
+.take{margin:20px 0 4px;padding:10px 14px;background:var(--accent-soft);border-left:4px solid var(--accent);color:var(--ink);max-width:48em}
+.ref{margin:6px 0 0;font-size:13px;color:var(--muted)}
+.small{font-size:13px;color:var(--muted)}
+.num,code,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+code{font-size:.92em;color:var(--accent-text)}
+b,strong{font-weight:700}
+
+.btn{appearance:none;font:inherit;font-size:15px;font-weight:500;min-height:44px;padding:0 16px;border:1.5px solid var(--accent);background:transparent;color:var(--accent-text);border-radius:4px;cursor:pointer;touch-action:manipulation}
+.btn:hover{background:var(--accent-soft)}
+.btn.primary{background:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn:disabled{opacity:.45;cursor:default;background:transparent;color:var(--muted);border-color:var(--line-strong)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.seg{display:inline-flex;border:1.5px solid var(--accent);border-radius:4px;overflow:hidden}
+.seg button{appearance:none;font-family:var(--mono);font-size:14px;min-height:44px;padding:0 14px;border:0;background:transparent;color:var(--accent-text);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+input[type=range]{width:100%;height:34px;margin:0;accent-color:var(--accent);cursor:pointer;touch-action:pan-y}
+.check{display:flex;gap:10px;align-items:flex-start;cursor:pointer;min-height:40px;padding-block:6px}
+.check input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--accent);flex:none}
+.field{display:grid;gap:2px}
+.field label{font-size:14px;color:var(--muted)}
+.field .row{display:flex;align-items:center;gap:12px}
+.field .row output{min-width:3.2em;text-align:right;font-family:var(--mono);font-weight:700;color:var(--ink)}
+
+/* ---------- 1 flatten ---------- */
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px;margin-bottom:16px}
+.thumb{appearance:none;font:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:4px;padding:5px 3px 3px;display:grid;justify-items:center;gap:2px;cursor:pointer;color:var(--text)}
+.thumb canvas{width:44px;height:44px;image-rendering:pixelated;display:block}
+.thumb span{font-size:11.5px;line-height:1.25;text-align:center}
+.thumb span small{display:block;font-size:10.5px;color:var(--muted)}
+.thumb[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.fl-main{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:760px){.fl-main{grid-template-columns:minmax(0,1fr)}}
+#fl-gridwrap{min-width:0;max-width:420px;width:100%}
+#fl-grid{display:block;touch-action:manipulation;cursor:crosshair;border:1px solid var(--line-strong)}
+.fl-side{display:grid;gap:14px;min-width:0}
+.readout{background:var(--panel);border:1px solid var(--line);padding:10px 12px;border-radius:4px;font-size:15px;min-height:96px}
+.readout .main{color:var(--ink)}
+.readout .main b{font-family:var(--mono)}
+.readout .sub{color:var(--muted);font-size:13px}
+.readout .nb{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14.5px}
+.readout .nb span b{font-family:var(--mono);color:var(--ink)}
+.readout .nb .tag{display:inline-block;width:10px;height:10px;border:2px solid var(--c4);margin-right:4px;vertical-align:-1px}
+.stripbox{margin-top:18px}
+.stripbox h3,.box-h{font-size:15px;font-weight:700;color:var(--ink);margin:0 0 6px}
+#fl-stripwrap{overflow-x:auto;border:1px solid var(--line-strong);border-radius:4px;background:var(--panel);-webkit-overflow-scrolling:touch}
+#fl-strip{display:block;cursor:pointer}
+#fl-localwrap{margin-top:12px}
+#fl-local{display:block;width:100%}
+
+/* ---------- 2 softmax ---------- */
+.formula{font-size:14px;color:var(--muted);margin:0 0 12px;display:grid;gap:2px}
+.formula b{color:var(--ink)}
+.sm-sum{position:sticky;top:calc(var(--navh) + env(safe-area-inset-top,0px));z-index:5;background:var(--accent-soft);border:1px solid var(--accent);border-radius:4px;padding:8px 12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 16px;margin-bottom:10px}
+.sm-sum div{min-width:0}
+.sm-sum .k{display:block;font-size:12.5px;color:var(--muted)}
+.sm-sum .v{font-weight:700;color:var(--ink);font-size:15.5px}
+.sm-sum .v.ok{color:var(--good)}.sm-sum .v.no{color:var(--bad)}
+@media (max-width:560px){.sm-sum{grid-template-columns:repeat(2,minmax(0,1fr));padding:6px 10px;gap:2px 12px}.sm-sum .loss{grid-column:1 / -1}.sm-sum .k{font-size:12px}.sm-sum .v{font-size:14.5px}}
+.sm-grid{display:grid;gap:0}
+.sm-row{display:grid;grid-template-columns:8.2em minmax(0,1.2fr) 4em minmax(0,1fr) minmax(0,1fr);grid-template-areas:"name slider val sm sg";gap:4px 12px;align-items:center;padding:4px 6px;border-bottom:1px solid var(--line)}
+.sm-row.head{font-size:13px;color:var(--muted);font-weight:500;border-bottom:1px solid var(--line-strong)}
+.sm-row .name{grid-area:name;font-size:15px;line-height:1.2;color:var(--ink)}
+.sm-row .name small{display:block;font-size:11.5px;color:var(--muted)}
+.sm-row .slider{grid-area:slider}
+.sm-row .val{grid-area:val;text-align:right;font-family:var(--mono);font-size:14px;color:var(--ink)}
+.sm-row .sm{grid-area:sm}.sm-row .sg{grid-area:sg}
+.sm-row.is-true{background:var(--accent-soft)}
+.sm-row .tagline{font-size:11px;font-weight:700;color:var(--accent-text)}
+.bar{position:relative;height:22px;background:var(--line);border-radius:2px;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;width:0;background:var(--accent)}
+.bar.sg i{background:var(--c3)}
+.bar span{position:absolute;right:5px;top:0;line-height:22px;font-family:var(--mono);font-size:12.5px;color:var(--ink);paint-order:stroke;stroke:var(--bg)}
+.sm-row.is-pred .bar.sm{outline:2px solid var(--ink);outline-offset:1px}
+.sm-foot{display:grid;grid-template-columns:8.2em minmax(0,1.2fr) 4em minmax(0,1fr) minmax(0,1fr);gap:4px 12px;padding:8px 6px;font-weight:700;color:var(--ink)}
+.sm-foot .a{grid-column:4}.sm-foot .b{grid-column:5}
+@media (max-width:640px){
+  .sm-row{grid-template-columns:5.6em minmax(0,1fr) 3.6em;grid-template-areas:"name slider val" "sm sm sg";grid-template-columns:5.6em minmax(0,1fr) 3.6em;padding:6px 4px}
+  .sm-row .sm{grid-column:1 / span 2}
+  .sm-row.head .slider{visibility:hidden}
+  .sm-row .name{font-size:14px}
+  .sm-foot{grid-template-columns:1fr 1fr}
+  .sm-foot .a{grid-column:1}.sm-foot .b{grid-column:2}
+}
+.challenge{margin-top:12px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.challenge p{margin:0;flex:1 1 16em}
+#sm-status{font-weight:700}
+
+/* ---------- charts ---------- */
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-bottom:6px;align-items:center}
+.sw{display:inline-block;width:26px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.sw.dash{border-top-style:dashed}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:720px){.charts{grid-template-columns:minmax(0,1fr)}}
+.chartbox{min-width:0}
+.chart{width:100%;touch-action:pan-y;cursor:ew-resize}
+.chart svg{display:block;overflow:visible}
+svg .gl{stroke:var(--line);stroke-width:1}
+svg .ax{stroke:var(--line-strong);stroke-width:1}
+svg text{font-family:var(--font);font-size:11.5px;fill:var(--muted)}
+svg text.tk{font-family:var(--mono);font-size:11px}
+svg text.an{fill:var(--ink);font-size:12px;font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg .ln{fill:none;stroke-linecap:round;stroke-linejoin:round}
+svg .vl{stroke:var(--accent-text);stroke-width:1.5}
+.ro-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:8px 0 0;border-radius:4px;overflow:hidden}
+.ro-grid div{background:var(--bg);padding:8px 10px;min-width:0}
+.ro-grid div.hl{background:var(--accent-soft)}
+.ro-grid dt{font-size:12.5px;color:var(--muted)}
+.ro-grid dd{margin:0;font-family:var(--mono);font-size:17px;font-weight:700;color:var(--ink)}
+.ro-grid dd small{font-family:var(--font);font-size:12px;font-weight:400;color:var(--muted)}
+@media (max-width:640px){.ro-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ro-grid div.hl{grid-column:1 / -1}}
+.ov{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 16px;margin-top:14px}
+@media (max-width:760px){.ov{grid-template-columns:minmax(0,1fr)}}
+.ov .check span{font-size:14.5px;line-height:1.35}
+.ov .check small{display:block;color:var(--muted);font-size:12.5px}
+.setup{font-size:13.5px;color:var(--muted);margin:0 0 8px}
+
+/* ---------- 4 dropout ---------- */
+.do-top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px}
+.do-net{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:16px;align-items:center}
+@media (max-width:760px){.do-net{grid-template-columns:minmax(0,1fr)}}
+#do-svg{width:100%;height:auto;display:block}
+#do-svg .edge{stroke:var(--line-strong);stroke-width:1}
+#do-svg .node{fill:var(--accent-soft);stroke:var(--accent-text);stroke-width:2}
+#do-svg .node.io{fill:var(--bg);stroke:var(--muted)}
+#do-svg .node.off{fill:var(--bg);stroke:var(--line-strong);stroke-dasharray:3 3}
+#do-svg .x{stroke:var(--bad);stroke-width:3;stroke-linecap:round}
+#do-svg text{font-size:12px;fill:var(--muted)}
+.do-status{font-size:15px;color:var(--ink);margin:0}
+.do-nums{margin-top:22px;padding-top:18px;border-top:1px dashed var(--line-strong)}
+.cells{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:10px 0;max-width:560px}
+.cells div{border:1.5px solid var(--accent);border-radius:3px;text-align:center;font-family:var(--mono);font-size:14px;font-weight:700;padding:8px 0;color:var(--ink);background:var(--accent-soft)}
+.cells div.zero{border-color:var(--line-strong);background:transparent;color:var(--muted);font-weight:400}
+.cells.in div{border-color:var(--line-strong);background:transparent;font-weight:400}
+@media (max-width:420px){.cells div{font-size:12px;padding:7px 0}}
+.arrow{font-size:13px;color:var(--muted);margin:0}
+.do-ctrl{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:12px 24px;align-items:end;margin-top:6px}
+@media (max-width:640px){.do-ctrl{grid-template-columns:minmax(0,1fr)}}
+.stats{display:flex;flex-wrap:wrap;gap:6px 24px;font-size:15px}
+.stats b{font-family:var(--mono);font-size:18px;color:var(--ink)}
+
+/* ---------- 5 early stop ---------- */
+.es-main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:820px){.es-main{grid-template-columns:minmax(0,1fr)}}
+.es-ctrl{display:grid;gap:10px;margin-bottom:12px}
+.tablewrap{overflow:auto;max-height:340px;border:1px solid var(--line);border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{background:var(--accent-soft);color:var(--ink);font-weight:700;text-align:left;padding:6px 8px;position:sticky;top:0;white-space:nowrap}
+td{padding:5px 8px;border-top:1px solid var(--line);white-space:nowrap}
+td.n{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+th.n{text-align:right}
+td.act{white-space:normal;min-width:7.5em}
+@media (max-width:480px){table{font-size:13px}th,td{padding:5px 5px}td .small.bk{display:none}td.act{min-width:6.5em}}
+tr.new td.act{color:var(--accent-text);font-weight:700}
+tr.wait td.act{color:var(--muted)}
+tr.stop td{font-weight:700}
+tr.stop td.act{color:var(--bad)}
+tr.restore td{background:var(--accent-soft)}
+td .rtag{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:700;color:var(--on-accent);background:var(--accent);padding:0 5px;border-radius:2px}
+td.empty{color:var(--muted);white-space:normal;padding:14px 10px}
+.es-note{margin:8px 0 0;font-size:14.5px;color:var(--ink);min-height:1.6em}
+details{margin-top:16px;font-size:14px}
+summary{cursor:pointer;color:var(--accent-text);font-weight:500;min-height:36px;display:flex;align-items:center}
+details table{max-width:420px;margin-top:6px}
+footer{border-top:1px solid var(--line);margin-top:8px}
+footer .wrap{padding-block:16px 28px;font-size:13px;color:var(--muted)}
+</style>
+
+<div class="band"></div>
+<header class="top"><div class="wrap">
+  <p class="eyebrow">115 年度智慧機器人產業高階人才培訓計畫・深度學習第二堂</p>
+  <h1>影像分類器：五個互動練習</h1>
+</div></header>
+<nav class="secnav" id="secnav" aria-label="區塊導覽"><div class="wrap">
+  <a href="#flatten"><b>1</b>攤平</a>
+  <a href="#softmax"><b>2</b>Softmax</a>
+  <a href="#overfit"><b>3</b>過擬合</a>
+  <a href="#dropout"><b>4</b>Dropout</a>
+  <a href="#earlystop"><b>5</b>提早停止</a>
+</div></nav>
+
+<main class="wrap">
+
+<!-- 1 -->
+<section class="sec" id="flatten">
+  <h2><span class="no">1</span>攤平（flatten）：28 × 28 變成 784 個數字</h2>
+  <p class="lead">MLP 只吃一條數字。點一格看它是第幾個數字、值多少；再按「攤平」，看 28 列怎麼接成一條長條。</p>
+  <div class="widget">
+    <div class="thumbs" id="fl-thumbs" aria-label="選一張圖"></div>
+    <div class="fl-main">
+      <div id="fl-gridwrap"><canvas id="fl-grid" width="336" height="336" aria-label="28 × 28 像素格子"></canvas></div>
+      <div class="fl-side">
+        <div class="readout" id="fl-read" aria-live="polite"></div>
+        <label class="check" for="fl-scale"><input type="checkbox" id="fl-scale"><span><b>ToTensor 縮放</b>：把 0–255 除以 255，變成 0–1 的小數<br><span class="small" id="fl-scale-note">黑 = 0，白 = 255</span></span></label>
+        <div class="btns"><button class="btn primary" type="button" id="fl-btn">攤平</button></div>
+        <p class="small" style="margin:0" id="fl-hint">電腦：滑鼠移到格子上。手機：點一格。</p>
+      </div>
+    </div>
+    <div class="stripbox">
+      <h3>攤平後的長條（784 格，可以左右捲動；紫線是每一列的開頭）</h3>
+      <div id="fl-stripwrap"><canvas id="fl-strip" aria-label="攤平後 784 格的長條"></canvas></div>
+      <div id="fl-localwrap" hidden>
+        <h3 style="margin-top:12px">放大看：選中的格子和它的上下左右鄰居在長條裡的位置</h3>
+        <canvas id="fl-local" aria-label="長條局部放大"></canvas>
+      </div>
+      <p class="small" id="fl-params" style="margin:10px 0 0"></p>
+    </div>
+  </div>
+  <p class="take"><strong>攤平後，上下相鄰的兩個像素在長條裡相隔 28 個位置，MLP 看不出它們是鄰居。12/9 的 CNN 會解決這件事。</strong></p>
+  <p class="ref">對應簡報第 11–12 頁</p>
+</section>
+
+<!-- 2 -->
+<section class="sec" id="softmax">
+  <h2><span class="no">2</span>Softmax 與 Sigmoid</h2>
+  <p class="lead">拉動每一類的分數（logit），比較兩種把分數換成機率的方法。這張圖的正確答案是襯衫，模型卻猜成外套。</p>
+  <div class="widget">
+    <div class="formula">
+      <span><b>Softmax</b>：e<sup>分數</sup> ÷（10 個 e<sup>分數</sup> 的總和），10 類一起比較</span>
+      <span><b>Sigmoid</b>：1 ÷ (1 + e<sup>−分數</sup>)，每一類各自算</span>
+    </div>
+    <div class="sm-sum" id="sm-sum" aria-live="polite"></div>
+    <div class="sm-grid" id="sm-grid"></div>
+    <div class="challenge">
+      <p><b>小挑戰：</b>把襯衫的分數拉到比外套高，看預測和損失怎麼變。<br><span id="sm-status"></span></p>
+      <button class="btn" type="button" id="sm-reset">還原成模型的分數</button>
+    </div>
+  </div>
+  <p class="take"><strong>Softmax 讓 10 類互相比較、加起來 100%，適合一張圖只有一個答案的分類。</strong></p>
+  <p class="ref">對應簡報第 21–22 頁</p>
+</section>
+
+<!-- 3 -->
+<section class="sec" id="overfit">
+  <h2><span class="no">3</span>過擬合（overfitting）</h2>
+  <p class="lead">拖動 epoch 滑桿，比較訓練損失（training loss）和驗證損失（validation loss）：從哪一輪開始分岔？</p>
+  <div class="widget">
+    <p class="setup" id="of-setup"></p>
+    <div class="legend">
+      <span><i class="sw" style="border-color:var(--train)"></i>訓練（training）</span>
+      <span><i class="sw dash" style="border-color:var(--val)"></i>驗證（validation）</span>
+    </div>
+    <div class="charts">
+      <div class="chartbox"><h3 class="box-h">損失（loss）</h3><div class="chart" id="of-loss"></div></div>
+      <div class="chartbox"><h3 class="box-h">準確率（accuracy）</h3><div class="chart" id="of-acc"></div></div>
+    </div>
+    <div class="field" style="margin-top:10px">
+      <label for="of-ep">第幾輪（epoch）</label>
+      <div class="row"><input type="range" id="of-ep" min="1" max="30" step="1" value="30"><output id="of-ep-out" for="of-ep">30</output></div>
+    </div>
+    <dl class="ro-grid" id="of-ro"></dl>
+    <div class="ov" id="of-ov"></div>
+  </div>
+  <p class="take"><strong>訓練損失一路下降，驗證損失卻在第 11 輪後回升：模型開始背答案，這就是過擬合（overfitting）。</strong></p>
+  <p class="ref">對應簡報第 28–31 頁</p>
+</section>
+
+<!-- 4 -->
+<section class="sec" id="dropout">
+  <h2><span class="no">4</span>Dropout</h2>
+  <p class="lead">切換 <code>model.train()</code> 和 <code>model.eval()</code>，按「下一批」看哪些節點被關掉。下半部用 10 個 1 看數字怎麼變。</p>
+  <div class="widget">
+    <div class="do-top">
+      <div class="seg" role="group" aria-label="模式">
+        <button type="button" id="do-train" aria-pressed="true">model.train()</button>
+        <button type="button" id="do-eval" aria-pressed="false">model.eval()</button>
+      </div>
+      <button class="btn primary" type="button" id="do-next">下一批（batch）</button>
+    </div>
+    <div class="do-net">
+      <svg id="do-svg" viewBox="0 0 360 226" role="img" aria-label="小型全連接網路"></svg>
+      <p class="do-status" id="do-status" aria-live="polite"></p>
+    </div>
+    <div class="do-nums">
+      <h3 class="box-h">數字示範：10 個 1 經過 Dropout(p)</h3>
+      <div class="cells in" id="do-in"></div>
+      <p class="arrow" id="do-arrow"></p>
+      <div class="cells" id="do-out" aria-live="polite"></div>
+      <div class="do-ctrl">
+        <div class="field">
+          <label for="do-p">丟掉的機率 p</label>
+          <div class="row"><input type="range" id="do-p" min="0.2" max="0.5" step="0.05" value="0.5"><output id="do-p-out" for="do-p">0.50</output></div>
+        </div>
+        <div class="btns">
+          <button class="btn primary" type="button" id="do-draw">再抽一次</button>
+          <button class="btn" type="button" id="do-draw100">連抽 100 次</button>
+        </div>
+      </div>
+      <div class="stats" id="do-stats" style="margin-top:12px"></div>
+      <p class="small" id="do-seed" style="margin:6px 0 0"></p>
+    </div>
+  </div>
+  <p class="take"><strong>訓練時隨機關掉、留下的放大；評估時全員到齊。所以評估前一定要 model.eval()。</strong></p>
+  <p class="ref">對應簡報第 32–33 頁</p>
+</section>
+
+<!-- 5 -->
+<section class="sec" id="earlystop">
+  <h2><span class="no">5</span>提早停止（early stopping）</h2>
+  <p class="lead">設定 patience，按「開始」一輪一輪往前跑，看它在哪一輪停、退回哪一輪。資料是實驗 ① 的 30 輪驗證損失。</p>
+  <div class="widget">
+    <div class="es-ctrl">
+      <div class="field" style="max-width:360px">
+        <label for="es-p">patience（連續幾輪沒創新低就停）</label>
+        <div class="row"><input type="range" id="es-p" min="1" max="8" step="1" value="3"><output id="es-p-out" for="es-p">3</output></div>
+      </div>
+      <div class="btns">
+        <button class="btn primary" type="button" id="es-run">開始</button>
+        <button class="btn" type="button" id="es-next">下一輪</button>
+        <button class="btn" type="button" id="es-reset">重來</button>
+      </div>
+    </div>
+    <div class="es-main">
+      <div class="chartbox">
+        <div class="legend">
+          <span><i class="sw dash" style="border-color:var(--val)"></i>驗證損失（已跑）</span>
+          <span><i class="sw dash" style="border-color:var(--line-strong)"></i>還沒跑到</span>
+        </div>
+        <div class="chart" id="es-chart" style="cursor:default"></div>
+        <p class="es-note" id="es-note" aria-live="polite"></p>
+      </div>
+      <div class="tablewrap" id="es-tw">
+        <table><thead><tr><th class="n">輪數</th><th class="n">驗證損失</th><th class="n">最低紀錄</th><th class="n">沒進步</th><th>動作</th></tr></thead><tbody id="es-tb"></tbody></table>
+      </div>
+    </div>
+    <details>
+      <summary>對照表：patience 1–8 各在第幾輪停、退回哪一輪</summary>
+      <table><thead><tr><th class="n">patience</th><th class="n">停止輪</th><th class="n">退回輪</th><th class="n">驗證損失</th></tr></thead><tbody id="es-ref"></tbody></table>
+    </details>
+  </div>
+  <p class="take"><strong>提早停止（early stopping）看驗證損失：連續 patience 輪沒創新低就停，退回最好的那一輪。</strong></p>
+  <p class="ref">對應簡報第 35 頁</p>
+</section>
+</main>
+<footer><div class="wrap">所有數字來自第二堂 notebook 的實際執行結果（PyTorch，manual_seed 42），Fashion-MNIST。</div></footer>
+
+<script>
+(function(){
+"use strict";
+const D = {"note":"第二堂「影像分類器」notebook 參考執行的真實數字（PyTorch，manual_seed 42）。互動網頁只用這裡的數字，不要自己編。","classes_en":["T-shirt/top","Trouser","Pullover","Dress","Coat","Sandal","Shirt","Sneaker","Bag","Ankle boot"],"classes_zh":["T恤／上衣","褲子","套頭衫","洋裝","外套","涼鞋","襯衫","運動鞋","包包","短靴"],"example":{"desc":"驗證集第一張圖（train_full 第 59753 張），正確答案是襯衫，模型猜成外套","label_index":6,"logits":[-6.321,-9.605,4.169,-2.365,4.579,-13.399,4.183,-13.212,-6.091,-20.921],"softmax_probs":[0.0,0.0,0.2838,0.0004,0.4278,0.0,0.288,0.0,0.0,0.0],"loss":1.245,"pixels":[0,0,0,0,0,0,0,4,0,0,0,0,196,157,150,172,205,16,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,2,83,183,201,243,214,243,209,201,119,1,0,0,2,0,0,0,0,0,0,0,0,0,2,2,0,22,148,213,189,182,172,201,90,193,180,174,202,202,106,0,0,1,0,0,0,0,0,0,0,0,2,0,3,174,188,166,166,168,186,178,221,175,185,170,158,166,196,156,0,0,1,0,0,0,0,0,0,0,2,0,87,192,173,172,176,168,170,182,177,174,166,161,179,170,173,194,78,0,0,0,0,0,0,0,0,0,0,0,156,188,178,179,179,165,170,170,156,157,188,157,183,167,171,181,154,0,0,0,0,0,0,0,0,0,0,0,188,176,181,188,182,162,181,162,163,175,193,166,182,170,170,178,194,0,0,0,0,0,0,0,0,0,0,7,215,167,208,188,167,160,185,159,159,165,185,163,171,178,176,180,178,22,0,0,0,0,0,0,0,0,0,33,188,166,225,187,175,171,197,163,170,175,196,167,166,199,179,183,185,45,0,0,0,0,0,0,0,0,0,83,194,167,227,193,174,187,202,168,171,185,209,173,171,186,199,187,187,101,0,0,0,0,0,0,0,0,0,131,189,175,249,177,174,188,213,172,164,195,181,180,180,183,201,189,190,134,0,0,0,0,0,0,0,0,0,162,184,182,245,174,183,187,231,182,163,214,185,178,181,185,222,188,196,153,0,0,0,0,0,0,0,0,0,195,179,188,233,176,184,173,237,181,166,224,201,164,176,183,182,193,196,186,0,0,0,0,0,0,0,0,0,208,172,185,222,178,180,180,238,176,169,245,189,160,174,188,176,200,192,207,0,0,0,0,0,0,0,0,5,211,175,200,193,176,190,181,236,173,178,248,192,168,176,189,163,196,190,215,29,0,0,0,0,0,0,0,34,214,177,208,175,174,183,183,238,170,183,243,193,172,183,180,156,193,189,221,53,0,0,0,0,0,0,0,53,217,177,216,147,182,182,185,243,167,183,245,197,171,182,182,170,200,183,223,70,0,0,0,0,0,0,0,57,221,177,230,98,198,183,180,247,167,185,245,194,168,186,172,169,212,182,226,76,0,0,0,0,0,0,0,69,220,181,244,110,198,173,184,252,171,190,248,184,171,185,183,144,180,197,234,75,0,0,0,0,0,0,0,68,225,180,230,131,199,174,186,250,168,204,243,177,177,186,183,134,170,202,231,75,0,0,0,0,0,0,0,62,224,185,208,131,200,173,189,250,172,211,241,170,179,185,182,145,166,207,222,68,0,0,0,0,0,0,0,69,232,197,167,132,197,176,184,251,173,219,232,170,180,192,172,168,179,210,219,77,0,0,0,0,0,0,0,79,209,203,98,153,194,177,183,255,177,220,229,166,174,196,174,160,182,214,214,91,0,0,0,0,0,0,0,87,209,213,84,156,190,171,181,236,201,221,223,169,176,198,179,138,143,222,187,102,0,0,0,0,0,0,0,83,197,224,65,177,181,180,181,230,201,210,216,172,184,187,175,143,17,227,192,109,0,0,0,0,0,0,0,114,192,217,11,117,235,195,206,216,210,206,208,194,199,189,246,103,0,220,192,108,0,0,0,0,0,0,0,116,185,210,11,0,24,38,43,18,20,26,9,9,14,23,56,0,30,221,193,137,0,0,0,0,0,0,0,0,0,38,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,99,90,37,0,0,0]},"samples_one_per_class":[{"label":0,"source":"test[19]","pixels":[0,0,0,0,0,0,0,0,0,52,192,115,27,1,1,31,143,179,32,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,113,185,216,190,229,237,220,217,242,201,191,222,167,87,0,0,0,0,0,0,0,0,0,0,0,0,50,175,194,189,186,185,187,199,188,184,193,185,188,183,187,193,210,15,0,0,0,0,0,0,0,0,0,0,199,194,181,188,190,189,188,192,199,197,195,192,191,188,184,177,189,178,0,0,0,0,0,0,0,0,0,48,194,189,189,193,189,189,188,188,191,191,190,193,190,188,186,194,184,189,42,0,0,0,0,0,0,0,0,194,228,196,190,189,191,177,177,181,187,186,184,180,181,188,192,188,187,191,126,0,0,0,0,0,0,0,0,219,238,205,190,190,179,192,220,209,224,231,220,227,206,184,189,188,196,186,190,0,0,0,0,0,0,0,66,235,225,202,188,190,221,214,189,161,169,191,176,207,194,239,191,185,196,184,178,47,0,0,0,0,0,0,131,243,217,198,187,229,179,171,165,161,173,175,158,175,119,179,239,181,192,190,196,115,0,0,0,0,0,0,0,107,225,255,188,211,174,123,223,221,228,240,217,211,150,220,214,185,215,209,71,0,0,0,0,0,0,0,0,0,0,99,219,186,226,235,226,198,190,186,196,211,224,230,184,209,115,0,0,0,0,0,0,0,0,0,1,2,0,0,219,199,193,204,184,190,192,195,188,212,231,227,217,195,0,0,3,0,0,0,0,0,0,0,0,2,0,0,222,198,196,195,197,194,193,198,183,228,244,227,216,195,0,0,0,0,0,0,0,0,0,0,0,1,0,0,217,197,196,199,197,195,197,195,194,201,232,227,209,183,0,0,1,0,0,0,0,0,0,0,0,2,0,0,217,197,197,199,198,198,199,196,202,191,193,195,197,184,0,0,0,0,0,0,0,0,0,0,0,2,0,0,215,198,198,199,199,201,201,198,201,197,193,185,198,183,0,0,1,0,0,0,0,0,0,0,0,2,0,0,212,199,198,198,201,202,202,197,199,198,198,190,199,183,0,0,1,0,0,0,0,0,0,0,0,2,0,0,214,201,199,199,201,202,202,199,201,198,197,191,198,185,0,0,1,0,0,0,0,0,0,0,0,2,0,0,216,203,199,201,202,204,202,199,201,198,197,193,196,191,0,0,1,0,0,0,0,0,0,0,0,2,0,0,217,202,197,203,202,202,204,203,202,201,198,195,195,201,0,0,1,0,0,0,0,0,0,0,0,3,0,0,217,199,197,205,203,203,204,202,202,202,199,195,195,204,0,0,1,0,0,0,0,0,0,0,0,2,0,0,221,198,198,204,202,202,203,201,199,201,199,195,196,198,0,0,1,0,0,0,0,0,0,0,0,2,0,0,224,198,201,201,199,199,202,201,199,199,199,195,196,194,0,0,1,0,0,0,0,0,0,0,0,2,0,11,191,194,203,201,199,197,198,199,198,198,198,199,198,195,0,0,1,0,0,0,0,0,0,0,0,2,0,11,193,196,201,196,196,196,196,197,198,198,197,198,198,204,0,0,1,0,0,0,0,0,0,0,0,2,0,10,191,196,193,193,194,197,195,195,197,197,196,194,197,199,0,0,1,0,0,0,0,0,0,0,0,3,0,11,198,204,205,201,197,198,193,191,195,198,202,203,206,222,0,0,1,0,0,0,0,0,0,0,0,2,0,0,175,180,168,193,202,202,194,195,202,206,195,187,173,148,0,0,1,0,0,0,0]},{"label":1,"source":"test[2]","pixels":[0,0,0,0,0,0,0,0,1,0,67,177,129,153,117,129,146,141,175,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,196,255,255,255,241,251,255,245,255,76,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,243,237,217,228,231,222,218,219,255,116,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,255,235,231,233,226,225,229,222,255,145,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,23,255,230,229,233,229,225,227,221,241,167,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,67,255,225,234,231,226,227,228,224,234,187,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,114,249,217,235,238,245,227,227,225,241,176,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,167,247,227,231,250,200,248,231,224,251,147,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,208,242,225,243,225,0,255,233,226,255,129,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,223,238,223,255,161,0,255,236,223,255,135,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,245,235,222,255,72,0,248,254,217,255,145,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,255,233,226,255,7,0,191,248,220,255,126,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,255,233,231,251,0,0,159,251,221,255,111,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,255,232,236,216,0,0,131,253,220,255,111,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,255,228,243,172,0,0,57,249,222,255,111,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,255,230,244,139,0,0,10,255,227,255,100,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,227,237,242,113,0,0,6,255,230,255,89,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,204,239,245,151,0,0,0,255,227,255,99,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,151,245,238,198,0,0,0,255,234,255,92,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,89,248,233,248,0,0,0,252,237,255,90,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,31,240,229,226,0,0,0,239,238,255,92,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,226,233,237,34,0,0,234,238,255,95,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,233,236,244,68,0,0,209,241,237,98,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,152,242,245,128,0,0,198,241,238,81,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,73,246,241,211,0,0,202,240,237,74,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,229,236,209,0,0,158,247,238,99,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,199,255,247,58,0,161,255,252,119,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,98,159,71,0,0,68,176,164,58,0,0,0,0,0,0,0,0]},{"label":2,"source":"test[1]","pixels":[0,0,0,0,0,0,0,0,0,0,13,67,0,0,0,0,50,38,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,120,209,226,247,237,255,255,255,247,238,235,172,72,0,0,0,0,0,0,0,0,0,0,0,0,0,137,239,252,243,234,229,238,244,246,240,230,232,239,248,251,194,0,0,0,0,0,0,0,0,0,0,0,102,255,231,228,227,228,233,230,230,229,228,232,232,231,227,224,252,179,0,0,0,0,0,0,0,0,0,0,233,241,229,231,255,255,238,231,227,238,246,228,230,227,234,235,229,241,20,0,0,0,0,0,0,0,0,0,248,241,231,255,149,47,252,228,255,242,216,238,232,255,228,220,234,250,54,0,0,0,0,0,0,0,0,0,255,240,232,255,15,0,255,237,191,0,0,214,255,13,123,255,234,252,114,0,0,0,0,0,0,0,0,6,255,238,239,255,177,0,255,255,0,130,116,47,65,43,37,255,236,249,162,0,0,0,0,0,0,0,0,32,255,236,245,255,204,0,255,84,0,37,28,31,0,25,13,255,236,249,199,0,0,0,0,0,0,0,0,53,255,236,250,250,231,2,255,21,0,221,255,236,54,245,198,243,238,245,223,0,0,0,0,0,0,0,0,80,255,237,250,240,255,0,0,39,157,0,0,215,94,20,126,255,237,239,250,0,0,0,0,0,0,0,0,101,255,235,253,244,243,133,138,208,255,201,214,255,230,7,174,255,240,238,255,0,0,0,0,0,0,0,0,126,255,233,255,248,233,255,255,240,232,243,243,231,251,255,255,254,243,238,255,3,0,0,0,0,0,0,0,147,255,233,249,181,243,227,224,230,234,230,230,235,228,235,222,207,255,236,255,35,0,0,0,0,0,0,0,163,255,245,221,86,255,233,233,235,236,234,234,234,232,242,231,125,255,236,255,55,0,0,0,0,0,0,0,181,254,255,200,69,255,228,232,234,235,234,234,233,235,241,237,70,255,235,246,57,0,0,0,0,0,0,0,197,247,255,188,110,255,224,233,234,234,234,234,234,234,240,253,69,255,236,248,77,0,0,0,0,0,0,0,200,246,255,149,145,255,223,235,234,235,235,235,234,237,233,255,47,255,239,249,98,0,0,0,0,0,0,0,204,243,255,111,173,255,227,235,235,236,235,235,235,239,229,255,19,227,246,249,110,0,0,0,0,0,0,0,196,240,255,109,213,250,229,235,235,236,235,237,236,237,226,255,55,203,251,245,120,0,0,0,0,0,0,0,192,243,255,114,232,240,232,235,235,236,234,237,236,235,229,255,134,171,252,244,137,0,0,0,0,0,0,0,189,251,255,154,238,233,236,234,235,236,235,238,236,235,232,255,166,125,255,243,142,0,0,0,0,0,0,0,183,252,255,171,247,232,234,234,233,233,232,234,233,234,233,240,223,128,255,242,151,0,0,0,0,0,0,0,178,243,255,57,238,241,238,238,238,237,236,237,237,240,237,254,176,52,255,239,157,0,0,0,0,0,0,0,188,240,250,62,218,255,220,222,222,222,223,223,224,222,218,255,154,32,255,236,188,0,0,0,0,0,0,0,130,245,242,24,0,0,0,0,0,0,0,0,0,0,0,0,0,34,242,244,135,0,0,0,0,0,0,0,76,255,249,22,0,0,0,0,0,0,0,0,0,0,0,0,0,39,249,255,123,0,0,0,0,0,0,0,49,205,197,11,0,4,1,2,2,2,2,2,2,2,2,3,0,3,174,189,67,0,0,0]},{"label":3,"source":"test[13]","pixels":[0,0,0,0,0,0,0,0,0,0,3,35,0,0,0,3,0,45,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,64,0,0,1,0,0,71,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,164,48,0,0,0,79,189,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,225,217,171,74,200,208,164,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,201,204,211,223,215,197,143,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,192,219,205,207,200,205,132,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,149,227,213,213,202,213,105,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,139,223,214,213,179,220,106,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,175,220,215,220,192,202,137,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,240,210,204,217,192,201,177,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,37,219,203,203,202,191,200,202,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,87,225,202,207,202,199,197,228,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,141,222,204,208,200,200,197,203,36,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,185,220,199,211,199,203,198,208,55,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,217,214,203,214,195,204,199,212,92,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,246,208,208,214,194,201,201,210,137,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,255,205,212,214,196,200,206,206,161,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,34,255,196,217,212,197,201,208,200,191,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,74,255,194,221,211,196,201,209,196,218,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,101,254,194,226,211,197,202,213,195,230,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,114,251,198,228,214,200,201,213,193,235,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,140,245,201,230,213,200,199,212,195,242,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,155,239,202,231,211,201,198,210,193,242,23,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,167,234,202,231,212,202,196,204,193,246,39,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,175,223,204,234,213,205,195,202,198,213,47,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,234,220,204,225,204,198,189,194,195,221,86,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,130,251,227,240,250,232,236,230,218,232,69,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,85,127,136,98,50,59,50,89,0,0,0,0,0,0,0,0,0,0]},{"label":4,"source":"test[6]","pixels":[0,0,0,0,0,0,0,0,1,0,0,17,0,35,55,52,45,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,1,250,255,245,254,238,244,239,138,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,88,124,170,254,138,187,255,187,32,4,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,84,98,0,182,210,243,255,37,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,6,56,72,91,133,43,0,240,218,0,0,39,46,20,25,2,0,0,0,0,0,0,0,0,0,0,0,0,48,109,70,54,44,71,56,64,15,20,29,28,58,57,51,20,0,0,0,0,0,0,0,0,0,0,0,0,65,73,82,49,58,52,32,84,69,25,50,63,46,27,25,29,0,0,0,0,0,0,0,0,0,0,0,12,78,53,131,37,57,52,20,90,78,20,53,62,36,17,27,39,0,0,0,0,0,0,0,0,0,0,0,28,85,29,154,58,47,43,12,76,71,21,34,19,21,19,33,43,7,0,0,0,0,0,0,0,0,0,0,43,79,13,137,65,41,42,10,84,67,13,29,28,18,41,45,29,21,0,0,0,0,0,0,0,0,0,0,53,73,10,146,85,43,42,9,84,63,16,31,24,14,33,29,29,13,0,0,0,0,0,0,0,0,0,0,61,70,2,169,102,28,47,15,80,60,10,29,26,0,77,28,27,14,0,0,0,0,0,0,0,0,0,0,67,60,3,183,78,44,46,13,75,62,9,24,28,0,161,39,13,21,0,0,0,0,0,0,0,0,0,0,74,50,4,222,70,37,46,16,75,65,7,26,16,0,242,46,7,25,0,0,0,0,0,0,0,0,0,0,73,36,11,255,57,44,54,11,74,63,4,26,6,1,218,73,0,27,0,0,0,0,0,0,0,0,0,8,75,29,25,255,67,46,50,6,79,63,8,25,0,27,244,101,0,29,0,0,0,0,0,0,0,0,0,11,75,15,53,255,58,39,49,18,76,65,6,27,4,0,220,138,0,28,3,0,0,0,0,0,0,0,0,11,74,5,103,254,49,48,46,13,73,65,2,25,5,0,209,177,0,30,7,0,0,0,0,0,0,0,0,16,75,4,121,255,36,47,52,16,67,69,2,22,14,0,190,181,0,28,8,0,0,0,0,0,0,0,0,22,78,0,130,254,21,59,58,28,74,72,1,27,24,0,175,204,0,24,10,0,0,0,0,0,0,0,0,23,77,0,155,218,20,57,53,24,70,73,2,27,22,0,134,214,0,20,12,0,0,0,0,0,0,0,0,24,75,0,185,190,21,64,59,33,72,72,4,26,31,0,122,218,3,17,16,0,0,0,0,0,0,0,0,24,81,0,194,157,18,57,56,30,71,77,4,23,26,0,111,227,13,13,19,0,0,0,0,0,0,0,0,32,78,0,226,136,51,82,73,39,75,80,8,28,33,0,102,242,16,12,19,0,0,0,0,0,0,0,0,36,70,3,234,84,52,75,75,57,64,66,19,41,39,8,52,218,45,6,17,0,0,0,0,0,0,0,0,35,69,29,240,0,0,0,0,0,0,0,0,0,0,0,0,229,111,0,17,0,0,0,0,0,0,0,0,66,84,45,115,0,0,0,0,0,0,0,0,0,0,0,0,119,78,24,26,0,0,0,0,0,0,0,0,54,71,31,51,0,0,1,0,0,0,0,0,0,0,0,0,36,30,27,27,0,0,0,0]},{"label":5,"source":"test[8]","pixels":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,19,53,63,93,49,150,58,32,17,0,0,2,0,0,0,1,0,0,0,0,0,1,1,0,0,3,0,66,174,209,219,213,179,202,88,165,233,56,0,0,0,6,0,0,0,0,0,0,0,1,3,1,1,0,50,177,138,88,37,21,95,151,187,175,210,229,196,78,0,0,0,0,0,0,0,0,0,0,0,0,0,0,254,18,0,0,0,0,0,0,0,33,155,203,209,198,111,86,104,105,107,110,111,116,50,28,66,56,47,45,142,25,58,74,82,87,90,143,167,153,117,88,51,23,103,146,132,128,130,134,136,152,63,16,74,96,124,122,98,124,124,130,125,114,91,58,25,0,0,0,0,0,0,14,10,14,14,15,16,16,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"label":6,"source":"test[4]","pixels":[0,0,0,2,0,1,1,0,0,0,0,57,67,73,76,76,83,62,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,0,0,13,79,128,201,162,161,173,192,172,181,184,108,30,0,0,0,0,0,0,0,0,0,0,0,1,0,0,102,139,142,103,115,162,154,165,153,139,129,150,138,171,161,26,0,0,0,0,0,0,0,0,1,0,0,106,124,108,103,106,93,100,180,156,147,138,85,157,114,124,154,157,0,0,0,0,0,0,0,0,2,0,29,134,101,113,108,97,116,81,146,183,164,111,146,131,122,132,145,169,93,0,1,0,0,0,0,0,0,0,65,131,105,101,108,100,104,97,74,206,174,115,150,108,119,146,152,162,141,0,0,0,0,0,0,0,0,0,108,123,112,106,98,100,101,111,72,136,132,112,115,109,142,150,160,162,195,0,0,0,0,0,0,0,0,0,135,122,119,112,83,93,97,106,115,91,109,83,109,125,165,140,193,160,176,6,0,0,0,0,0,0,0,23,135,132,149,104,78,96,97,103,108,108,115,84,114,149,158,147,209,160,178,52,0,0,0,0,0,0,0,57,124,131,160,103,96,101,109,109,111,108,114,106,113,156,163,156,196,167,174,85,0,0,0,0,0,0,0,86,116,126,160,132,102,96,104,107,98,93,123,116,112,149,160,181,186,162,162,123,0,0,0,0,0,0,0,112,114,112,167,146,100,100,101,107,96,100,126,103,120,141,158,167,187,147,148,170,0,0,0,0,0,0,0,124,118,101,197,89,101,100,96,108,103,108,122,107,127,139,150,119,196,145,142,179,0,0,0,0,0,0,0,131,115,97,198,47,108,96,96,106,119,102,120,103,123,140,150,81,206,146,135,194,0,0,0,0,0,0,4,136,118,98,193,21,109,96,106,102,129,100,119,102,118,141,153,45,216,148,139,205,12,0,0,0,0,0,24,137,117,101,187,25,113,92,112,94,120,105,127,97,115,142,150,19,213,148,131,204,36,0,0,0,0,0,40,141,109,117,158,12,124,90,116,96,117,113,136,94,111,147,163,31,191,146,134,206,58,0,0,0,0,0,39,129,102,147,119,0,120,90,119,101,116,106,127,102,114,146,180,20,146,159,129,204,70,0,0,0,0,0,58,126,111,162,101,21,132,89,123,108,106,102,126,111,116,141,178,50,112,169,138,164,84,0,0,0,0,0,108,134,134,185,84,73,123,87,122,111,102,106,128,114,109,134,174,97,98,160,147,175,135,0,0,0,0,0,97,142,169,198,37,84,107,97,122,112,109,112,126,102,96,131,172,128,51,254,168,164,111,0,0,0,0,0,0,0,12,46,2,119,102,109,123,96,116,122,132,106,106,129,151,184,26,20,8,0,0,0,0,0,0,0,0,0,0,0,13,137,101,114,100,106,134,135,129,104,111,123,151,194,74,0,0,0,0,0,0,0,0,0,0,1,3,0,73,132,101,104,102,140,108,108,131,106,119,113,142,167,135,0,1,0,0,0,0,0,0,0,0,0,0,0,112,118,107,104,139,109,97,123,138,107,127,120,136,161,159,0,0,1,0,0,0,0,0,0,0,0,3,0,142,148,112,105,101,83,125,123,143,104,115,100,126,168,178,7,0,2,0,0,0,0,0,0,0,0,2,0,9,126,184,200,167,163,171,150,167,156,174,197,182,162,61,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,30,72,95,109,111,111,106,101,71,12,0,0,0,0,0,0,0,0]},{"label":7,"source":"test[9]","pixels":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,0,0,0,0,0,62,0,0,0,0,0,0,0,0,11,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,146,176,115,182,29,0,0,0,4,0,0,117,202,12,0,0,0,0,0,0,0,2,1,0,0,0,34,236,147,126,112,163,176,0,0,0,0,0,93,204,217,52,0,0,0,1,0,1,0,0,0,6,30,236,125,118,72,104,115,122,190,238,117,37,32,91,199,200,170,25,0,0,0,0,0,0,0,61,61,189,163,80,82,110,126,126,135,136,115,175,221,214,202,221,192,135,189,39,0,0,0,0,0,36,52,149,189,65,76,100,111,115,118,121,128,136,122,90,97,136,171,172,105,90,221,33,37,125,103,111,124,129,111,85,97,119,117,103,107,114,136,160,172,181,188,197,186,147,111,94,112,170,203,76,142,188,181,181,178,163,150,126,104,107,140,161,188,204,213,221,225,225,218,209,146,199,255,252,210,209,206,40,58,124,153,170,183,188,174,182,167,200,211,207,204,189,195,149,85,104,186,0,0,0,13,23,23,12,6,18,15,27,2,2,5,13,47,69,142,71,25,6,0,0,0,0,0,0,27,72,25,23,20,11,12,23,37,47,0,29,69,73,68,52,8,57,34,0,6,26,39,39,48,57,58,54,27,65,86,39,44,41,43,54,66,47,0,0,0,0,36,45,45,73,55,73,80,66,61,59,48,39,43,45,51,44,59,41,45,58,58,45,36,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"label":8,"source":"test[18]","pixels":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,106,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,4,0,65,123,65,62,25,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,2,159,158,168,156,180,190,178,178,179,180,179,179,178,174,170,184,185,157,146,149,99,0,0,0,0,0,0,163,182,166,167,170,174,179,185,186,186,188,189,189,187,187,193,195,175,185,189,182,176,0,0,1,1,0,32,126,179,162,171,180,177,176,176,177,182,182,182,183,181,181,189,190,185,173,185,174,176,61,0,2,0,13,64,103,195,172,179,178,181,179,179,183,186,183,181,182,180,178,183,181,187,177,185,180,184,74,0,4,0,67,31,127,196,176,186,182,178,177,184,181,181,179,177,181,183,180,183,180,178,176,179,163,209,78,0,5,0,92,0,132,192,178,178,181,175,174,180,178,179,178,176,178,178,177,185,185,181,180,178,162,215,80,0,4,0,92,0,136,192,176,180,182,179,177,180,180,181,178,176,179,177,177,183,182,183,179,179,171,224,77,0,4,0,75,5,114,198,171,184,175,176,177,179,179,178,181,184,183,183,183,183,182,184,175,177,167,209,70,1,2,0,13,90,101,197,172,187,182,180,179,179,177,175,179,183,180,176,177,176,177,175,170,179,168,205,66,0,0,3,0,50,215,182,176,172,172,167,165,165,164,164,169,175,174,172,172,172,172,172,162,163,154,198,63,1,0,0,0,0,139,193,186,196,183,183,182,182,181,179,182,184,182,184,184,184,184,189,183,188,183,223,60,0,0,0,0,0,116,206,144,177,204,184,180,188,182,182,184,186,185,185,185,184,183,184,183,186,180,219,72,0,3,0,0,19,112,202,195,141,148,194,195,184,185,186,184,182,183,185,182,181,179,179,181,179,179,187,41,0,0,0,24,255,164,179,198,223,176,158,190,203,189,185,181,178,176,177,176,175,175,176,178,178,178,185,35,0,25,97,103,34,171,202,191,195,201,195,177,194,213,215,213,210,208,206,206,206,206,203,203,200,173,227,45,49,104,32,0,0,75,104,118,101,134,174,153,126,18,9,18,17,18,19,19,19,19,20,21,18,23,33,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"label":9,"source":"test[0]","pixels":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,1,0,0,7,0,37,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,0,27,84,11,0,0,0,0,0,0,119,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,88,143,110,0,0,0,0,22,93,106,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,53,129,120,147,175,157,166,135,154,168,140,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,11,137,130,128,160,176,159,167,178,149,151,144,0,0,0,0,0,0,0,0,1,0,2,1,0,3,0,0,115,114,106,137,168,153,156,165,167,143,157,158,11,0,0,0,0,0,1,0,0,0,0,0,3,0,0,89,139,90,94,153,149,131,151,169,172,143,159,169,48,0,0,0,0,0,0,0,2,4,1,0,0,0,98,136,110,109,110,162,135,144,149,159,167,144,158,169,119,0,0,0,2,2,1,2,0,0,0,0,26,108,117,99,111,117,136,156,134,154,154,156,160,141,147,156,178,0,3,0,0,0,0,0,0,21,53,92,117,111,103,115,129,134,143,154,165,170,154,151,154,143,138,150,165,43,0,0,23,54,65,76,85,118,128,123,111,113,118,127,125,139,133,136,160,140,155,161,144,155,172,161,189,62,0,68,94,90,111,114,111,114,115,127,135,136,143,126,127,151,154,143,148,125,162,162,144,138,153,162,196,58,70,169,129,104,98,100,94,97,98,102,108,106,119,120,129,149,156,167,190,190,196,198,198,187,197,189,184,36,16,126,171,188,188,184,171,153,135,120,126,127,146,185,195,209,208,255,209,177,245,252,251,251,247,220,206,49,0,0,0,12,67,106,164,185,199,210,211,210,208,190,150,82,8,0,0,0,178,208,188,175,162,158,151,11,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}],"baseline":{"arch":"784-128-10","params":101770,"epochs":5,"train_size":50000,"val_acc":0.8785,"history":{"train_loss":[0.5634,0.4088,0.3722,0.3457,0.3251],"train_acc":[0.804,0.855,0.8664,0.8763,0.8837],"val_loss":[0.4473,0.3991,0.3718,0.3386,0.346],"val_acc":[0.8468,0.8588,0.8678,0.877,0.8785]}},"experiments":{"① 過擬合":{"best_val_acc":0.8621,"best_acc_epoch":18,"min_val_loss":0.4309,"min_val_loss_epoch":11,"epochs_run":30,"final_val_loss":0.6031,"final_val_acc":0.8463,"final_gap":0.1095,"history":{"train_loss":[0.9221,0.5599,0.4869,0.4507,0.4327,0.3722,0.3493,0.3363,0.2999,0.3062,0.2965,0.2686,0.2477,0.235,0.2298,0.2359,0.2221,0.1994,0.2034,0.183,0.1753,0.1709,0.1696,0.1471,0.1521,0.1423,0.164,0.1496,0.1134,0.1221],"train_acc":[0.6642,0.7906,0.8182,0.8336,0.8384,0.859,0.8734,0.8712,0.8878,0.8852,0.8898,0.8992,0.9062,0.9114,0.9162,0.9124,0.9168,0.928,0.9254,0.934,0.933,0.9382,0.9382,0.945,0.9438,0.947,0.937,0.946,0.9604,0.9558],"val_loss":[0.6247,0.5292,0.5342,0.5242,0.4423,0.4435,0.4862,0.4582,0.458,0.4687,0.4309,0.4832,0.4943,0.5632,0.5139,0.5717,0.6401,0.4579,0.4653,0.5556,0.5194,0.5249,0.5405,0.5846,0.5506,0.5544,0.5918,0.5638,0.5897,0.6031],"val_acc":[0.7791,0.801,0.8134,0.814,0.8426,0.846,0.8348,0.8359,0.8427,0.846,0.8541,0.8385,0.8467,0.8285,0.8488,0.8202,0.8327,0.8621,0.8549,0.841,0.8498,0.8405,0.8509,0.8492,0.8469,0.8562,0.8473,0.8481,0.849,0.8463]}},"② Dropout":{"best_val_acc":0.8594,"best_acc_epoch":27,"min_val_loss":0.4187,"min_val_loss_epoch":27,"epochs_run":30,"final_val_loss":0.4424,"final_val_acc":0.8498,"final_gap":0.0256,"history":{"train_loss":[1.1271,0.7148,0.6225,0.5764,0.5375,0.5153,0.4874,0.476,0.4691,0.4417,0.4284,0.412,0.4008,0.3839,0.3841,0.3889,0.384,0.3607,0.3604,0.3499,0.3545,0.3383,0.3448,0.3418,0.3404,0.3409,0.3184,0.3197,0.3165,0.329],"train_acc":[0.5786,0.7294,0.771,0.788,0.8002,0.8042,0.8148,0.826,0.828,0.8316,0.8394,0.845,0.8472,0.8522,0.8556,0.8518,0.8584,0.8642,0.8606,0.8654,0.8658,0.8676,0.8682,0.8654,0.8682,0.87,0.8816,0.881,0.8764,0.8754],"val_loss":[0.7047,0.6277,0.5837,0.5394,0.4804,0.4722,0.4475,0.5009,0.458,0.4571,0.4479,0.4251,0.4289,0.4508,0.462,0.4328,0.4224,0.4472,0.4559,0.4597,0.4454,0.4246,0.4443,0.4346,0.4608,0.4321,0.4187,0.4501,0.4403,0.4424],"val_acc":[0.725,0.7458,0.7779,0.7924,0.8294,0.8358,0.8406,0.8252,0.8305,0.8412,0.8434,0.8489,0.8516,0.8371,0.8464,0.8531,0.853,0.8481,0.8439,0.8503,0.8469,0.8574,0.8512,0.8548,0.8472,0.8553,0.8594,0.8579,0.8572,0.8498]}},"③ 權重衰減":{"best_val_acc":0.8577,"best_acc_epoch":29,"min_val_loss":0.4267,"min_val_loss_epoch":15,"epochs_run":30,"final_val_loss":0.4878,"final_val_acc":0.8308,"final_gap":0.0902,"history":{"train_loss":[0.9306,0.5734,0.5079,0.4728,0.4553,0.4172,0.387,0.3846,0.356,0.359,0.348,0.3292,0.3125,0.2975,0.3056,0.3014,0.2917,0.2774,0.2903,0.2635,0.271,0.2561,0.262,0.2286,0.2351,0.2302,0.2408,0.2439,0.2052,0.2153],"train_acc":[0.6592,0.7858,0.8118,0.828,0.8322,0.8426,0.8612,0.8532,0.869,0.8692,0.8696,0.8776,0.8852,0.8914,0.888,0.8918,0.8946,0.899,0.8916,0.9032,0.902,0.9058,0.9078,0.9212,0.9138,0.9164,0.9124,0.914,0.9294,0.921],"val_loss":[0.6318,0.5485,0.5591,0.5699,0.4551,0.4801,0.4905,0.4649,0.4795,0.446,0.4483,0.4787,0.4666,0.5669,0.4267,0.5162,0.456,0.4487,0.4582,0.5026,0.4596,0.5556,0.4283,0.4622,0.4606,0.4563,0.4629,0.465,0.428,0.4878],"val_acc":[0.7741,0.794,0.807,0.795,0.8358,0.8326,0.8271,0.8345,0.8291,0.8401,0.8451,0.8288,0.8398,0.8185,0.8544,0.8219,0.846,0.8437,0.8476,0.8301,0.8452,0.8233,0.8533,0.841,0.8476,0.8408,0.8428,0.8411,0.8577,0.8308]}},"④ SGD+Momentum":{"best_val_acc":0.8544,"best_acc_epoch":27,"min_val_loss":0.4264,"min_val_loss_epoch":18,"epochs_run":30,"final_val_loss":0.467,"final_val_acc":0.8422,"final_gap":0.0704,"history":{"train_loss":[1.6834,0.8345,0.7247,0.6036,0.5681,0.5268,0.4921,0.4802,0.4369,0.4276,0.4276,0.3972,0.3811,0.3618,0.3518,0.3594,0.3413,0.3176,0.3168,0.3146,0.3069,0.2865,0.2896,0.2623,0.2748,0.2617,0.2557,0.2635,0.2265,0.2469],"train_acc":[0.453,0.6762,0.74,0.7808,0.7976,0.8048,0.8204,0.8278,0.8422,0.8488,0.8458,0.8528,0.8596,0.8704,0.8722,0.8702,0.8776,0.8868,0.8834,0.884,0.8894,0.897,0.8944,0.9092,0.9034,0.9044,0.9078,0.9044,0.9214,0.9126],"val_loss":[0.9377,0.8014,0.6509,0.6184,0.5415,0.544,0.5334,0.5113,0.5142,0.4784,0.476,0.5026,0.5492,0.5142,0.4525,0.5645,0.4423,0.4264,0.4481,0.5406,0.4753,0.5101,0.445,0.4962,0.4589,0.4351,0.4414,0.4817,0.4517,0.467],"val_acc":[0.6146,0.7026,0.7631,0.7784,0.8115,0.8078,0.8113,0.8215,0.8141,0.8316,0.8333,0.8213,0.8003,0.8193,0.8439,0.8046,0.8496,0.8526,0.8454,0.8188,0.8386,0.8236,0.8483,0.827,0.8394,0.8541,0.8544,0.8372,0.852,0.8422]}},"⑤ 提早停止":{"best_val_acc":0.846,"best_acc_epoch":6,"min_val_loss":0.4423,"min_val_loss_epoch":5,"epochs_run":8,"final_val_loss":0.4423,"final_val_acc":0.8426,"final_gap":0.0353,"history":{"train_loss":[0.9221,0.5599,0.4869,0.4507,0.4327,0.3722,0.3493,0.3363],"train_acc":[0.6642,0.7906,0.8182,0.8336,0.8384,0.859,0.8734,0.8712],"val_loss":[0.6247,0.5292,0.5342,0.5242,0.4423,0.4435,0.4862,0.4582],"val_acc":[0.7791,0.801,0.8134,0.814,0.8426,0.846,0.8348,0.8359]}},"最終模型（全部資料）":{"best_val_acc":0.8855,"best_acc_epoch":15,"min_val_loss":0.3199,"min_val_loss_epoch":12,"epochs_run":15,"final_val_loss":0.3199,"final_val_acc":0.8853,"final_gap":-0.0084,"history":{"train_loss":[0.614,0.4617,0.4316,0.4131,0.3991,0.3841,0.3791,0.3701,0.3613,0.3572,0.3482,0.3435,0.3394,0.3353,0.3368],"train_acc":[0.7757,0.8289,0.8425,0.8482,0.855,0.8585,0.861,0.865,0.8672,0.8685,0.8714,0.8731,0.8757,0.8759,0.8771],"val_loss":[0.4315,0.3878,0.3718,0.3691,0.3582,0.3621,0.3576,0.3473,0.3473,0.3356,0.3357,0.3199,0.3311,0.3258,0.3281],"val_acc":[0.838,0.8608,0.8653,0.8678,0.8681,0.8703,0.8639,0.8762,0.8788,0.8765,0.8796,0.8853,0.8817,0.8846,0.8855]}}},"experiment_setup":{"① 過擬合":"784-512-512-10，Adam lr 1e-3，5,000 張訓練 30 輪","② Dropout":"同 ①，每個 ReLU 後加 Dropout(0.5)","③ 權重衰減":"同 ①，Adam weight_decay 1e-3","④ SGD+Momentum":"同 ①，SGD lr 0.01 momentum 0.9","⑤ 提早停止":"同 ①，patience 3（前 8 輪數字與 ① 完全相同）","最終模型（全部資料）":"784-512-512-10 + Dropout 0.5 + 提早停止，50,000 張"},"final":{"val_acc":0.8853,"test_acc":0.8781,"shirt_test_acc":0.647},"dropout_demo":{"input":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"train_output_seed0":[0.0,0.0,2.0,0.0,0.0,0.0,2.0,2.0,0.0,2.0],"eval_output":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0]}};
+const CZ = D.classes_zh, CE = D.classes_en;
+const RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (s) => document.querySelector(s);
+const cssv = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function hidpi(cv, w, h){
+  const r = window.devicePixelRatio || 1;
+  cv.width = Math.round(w*r); cv.height = Math.round(h*r);
+  cv.style.width = w+'px'; cv.style.height = h+'px';
+  const ctx = cv.getContext('2d'); ctx.setTransform(r,0,0,r,0,0); return ctx;
+}
+const f3 = (v) => v.toFixed(3);
+const pct1 = (v) => (v*100).toFixed(1)+'%';
+const E1 = D.experiments['① 過擬合'];
+const H1 = E1.history;
+
+/* ================= 1 攤平 ================= */
+const imgs = D.samples_one_per_class.map(s => ({px:s.pixels, name:CZ[s.label], en:CE[s.label]}));
+imgs.push({px:D.example.pixels, name:'範例', en:'襯衫被猜成外套', ex:true});
+const fl = {img:10, r:10, c:13, scaled:false, moved:0, anim:null};
+const CW = 10, ST_TOP = 20, ST_H = 50;
+const thumbBtns = [];
+imgs.forEach((im, i) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'thumb';
+  b.setAttribute('aria-label', im.ex ? '範例：襯衫被猜成外套' : im.name+' '+im.en);
+  const cv = document.createElement('canvas'); cv.width = 28; cv.height = 28;
+  const ctx = cv.getContext('2d'); const id = ctx.createImageData(28,28);
+  im.px.forEach((v,j) => { id.data[j*4]=v; id.data[j*4+1]=v; id.data[j*4+2]=v; id.data[j*4+3]=255; });
+  ctx.putImageData(id,0,0);
+  const s = document.createElement('span');
+  s.innerHTML = im.ex ? '範例<small>襯衫→外套</small>' : im.name;
+  b.append(cv, s);
+  b.addEventListener('click', () => { fl.img = i; renderFl(); });
+  $('#fl-thumbs').append(b); thumbBtns.push(b);
+});
+const isFlat = () => fl.moved === 28 && !fl.anim;
+const selK = () => fl.r*28 + fl.c + 1;
+function neighbors(){
+  const k = selK();
+  return {
+    up:    fl.r > 0  ? k-28 : null,
+    down:  fl.r < 27 ? k+28 : null,
+    left:  fl.c > 0  ? k-1  : null,
+    right: fl.c < 27 ? k+1  : null
+  };
+}
+function fmtVal(v){ return fl.scaled ? (v/255).toFixed(3) : String(v); }
+function strokeSel(ctx, x, y, w, h){
+  ctx.lineWidth = 4; ctx.strokeStyle = '#FFFFFF'; ctx.strokeRect(x, y, w, h);
+  ctx.lineWidth = 2.5; ctx.strokeStyle = cssv('--accent'); ctx.strokeRect(x, y, w, h);
+}
+function strokeNb(ctx, x, y, w, h){
+  ctx.lineWidth = 2.5; ctx.strokeStyle = cssv('--c4'); ctx.strokeRect(x, y, w, h);
+}
+function drawGrid(){
+  const wrap = $('#fl-gridwrap');
+  const cs = Math.max(8, Math.floor(Math.min(wrap.clientWidth - 2, 420) / 28));
+  const S = cs*28;
+  const cv = $('#fl-grid'); const ctx = hidpi(cv, S, S);
+  const px = imgs[fl.img].px;
+  for (let r=0;r<28;r++) for (let c=0;c<28;c++){
+    const v = px[r*28+c]; ctx.fillStyle = 'rgb('+v+','+v+','+v+')'; ctx.fillRect(c*cs, r*cs, cs, cs);
+  }
+  if (cs >= 10){
+    ctx.strokeStyle = 'rgba(128,128,128,0.22)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (let i=1;i<28;i++){ ctx.moveTo(i*cs+.5,0); ctx.lineTo(i*cs+.5,S); ctx.moveTo(0,i*cs+.5); ctx.lineTo(S,i*cs+.5); }
+    ctx.stroke();
+  }
+  if (fl.moved > 0){
+    ctx.globalAlpha = 0.55; ctx.fillStyle = cssv('--bg'); ctx.fillRect(0, 0, S, fl.moved*cs); ctx.globalAlpha = 1;
+  }
+  if (fl.anim && fl.moved < 28){
+    ctx.lineWidth = 3; ctx.strokeStyle = cssv('--c4'); ctx.strokeRect(1.5, fl.moved*cs+1.5, S-3, cs-3);
+  }
+  if (isFlat()){
+    const nb = neighbors();
+    [['up',-1,0],['down',1,0],['left',0,-1],['right',0,1]].forEach(([key,dr,dc]) => {
+      if (nb[key] !== null) strokeNb(ctx, (fl.c+dc)*cs+1, (fl.r+dr)*cs+1, cs-2, cs-2);
+    });
+  }
+  if (!fl.anim) strokeSel(ctx, fl.c*cs+1, fl.r*cs+1, cs-2, cs-2);
+}
+function drawStrip(){
+  const W = 784*CW;
+  const cv = $('#fl-strip'); const ctx = hidpi(cv, W, ST_H);
+  const px = imgs[fl.img].px; const n = fl.moved*28;
+  const ch = ST_H - ST_TOP - 6;
+  for (let i=0;i<784;i++){
+    if (i < n){ const v = px[i]; ctx.fillStyle = 'rgb('+v+','+v+','+v+')'; }
+    else ctx.fillStyle = cssv('--line');
+    ctx.fillRect(i*CW, ST_TOP, CW, ch);
+  }
+  ctx.font = '11px '+cssv('--font');
+  for (let r=0;r<28;r++){
+    const x = r*28*CW;
+    ctx.fillStyle = cssv('--accent-text'); ctx.fillRect(x, 3, 2, ST_H-6);
+    ctx.fillStyle = r < fl.moved ? cssv('--ink') : cssv('--muted');
+    ctx.fillText('第 '+r+' 列：'+(r*28+1)+'–'+(r*28+28), x+6, 14);
+  }
+  if (fl.moved === 0){
+    ctx.fillStyle = cssv('--muted'); ctx.font = '13px '+cssv('--font');
+    ctx.fillText('按「攤平」，28 列會一列一列接到這裡 →', 300, ST_TOP + ch/2 + 5);
+  }
+  if (isFlat()){
+    const nb = neighbors(); const k = selK();
+    Object.values(nb).forEach(p => { if (p !== null) strokeNb(ctx, (p-1)*CW+1, ST_TOP+1, CW-2, ch-2); });
+    strokeSel(ctx, (k-1)*CW+1, ST_TOP+1, CW-2, ch-2);
+  }
+}
+function drawLocal(){
+  const box = $('#fl-localwrap');
+  box.hidden = !isFlat();
+  if (!isFlat()) return;
+  const W = Math.max(280, box.clientWidth);
+  const N = 61, cw = W/N, top = 36, ch = 24, H = top + ch + 40;
+  const ctx = hidpi($('#fl-local'), W, H);
+  const k = selK(), start = k - 30, px = imgs[fl.img].px;
+  const font = cssv('--font');
+  for (let j=0;j<N;j++){
+    const p = start + j; if (p < 1 || p > 784) continue;
+    const v = px[p-1]; ctx.fillStyle = 'rgb('+v+','+v+','+v+')';
+    ctx.fillRect(j*cw, top, Math.ceil(cw), ch);
+    if ((p-1) % 28 === 0){ ctx.fillStyle = cssv('--accent-text'); ctx.fillRect(j*cw-1, top-4, 2, ch+8); }
+  }
+  const nb = neighbors();
+  const cx = (p) => (p - start + 0.5)*cw;
+  ['left','right'].forEach(key => { const p = nb[key]; if (p !== null) strokeNb(ctx, (p-start)*cw+1, top+1, cw-2, ch-2); });
+  ctx.lineWidth = 2; ctx.strokeStyle = cssv('--c4');
+  ctx.font = 'bold 12px '+font; ctx.textAlign = 'center';
+  ['up','down'].forEach(key => {
+    const p = nb[key]; if (p === null) return;
+    strokeNb(ctx, (p-start)*cw+1, top+1, cw-2, ch-2);
+    ctx.strokeStyle = cssv('--c4'); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx(k), top-2); ctx.quadraticCurveTo((cx(k)+cx(p))/2, -4, cx(p), top-2); ctx.stroke();
+    ctx.lineWidth = 4; ctx.strokeStyle = cssv('--bg'); ctx.strokeText('相隔 28', (cx(k)+cx(p))/2, 14);
+    ctx.fillStyle = cssv('--ink'); ctx.fillText('相隔 28', (cx(k)+cx(p))/2, 14);
+  });
+  strokeSel(ctx, (k-start)*cw+1, top+1, cw-2, ch-2);
+  ctx.font = '12px '+cssv('--mono');
+  const lab = [[nb.up,'上'],[k,'本格'],[nb.down,'下']];
+  lab.forEach(([p,t]) => {
+    if (p === null) return;
+    ctx.fillStyle = p === k ? cssv('--accent-text') : cssv('--ink');
+    ctx.font = 'bold 12px '+cssv('--mono'); ctx.fillText(String(p), cx(p), top+ch+15);
+    ctx.font = '12px '+font; ctx.fillStyle = cssv('--muted'); ctx.fillText(t, cx(p), top+ch+31);
+  });
+  ctx.textAlign = 'start';
+}
+function readFl(){
+  const k = selK(), v = imgs[fl.img].px[k-1];
+  const val = fl.scaled ? '<b>'+(v/255).toFixed(3)+'</b> <span class="sub">（= '+v+' ÷ 255）</span>' : '<b>'+v+'</b>';
+  let h = '<div class="main">第 <b>'+fl.r+'</b> 列、第 <b>'+fl.c+'</b> 行 → 第 <b>'+k+'</b> 個數字，值 = '+val+'</div>';
+  h += '<div class="sub">k = '+fl.r+' × 28 + '+fl.c+' + 1 = '+k+'（列、行從 0 開始數，跟 Python 一樣）</div>';
+  if (isFlat()){
+    const nb = neighbors();
+    const item = (t, p, d, why) => '<span><i class="tag"></i>'+t+' '+(p===null ? '<span class="sub">沒有（'+why+'）</span>' : '<b>'+p+'</b> <span class="sub">('+d+')</span>')+'</span>';
+    h += '<div class="nb">'+item('上', nb.up, '−28', '最上面一列')+item('下', nb.down, '+28', '最下面一列')+item('左', nb.left, '−1', '最左邊')+item('右', nb.right, '+1', '最右邊')+'</div>';
+  } else if (!fl.anim) {
+    h += '<div class="sub" style="margin-top:6px">按「攤平」後，這裡會列出上下左右鄰居在長條裡的位置。</div>';
+  }
+  $('#fl-read').innerHTML = h;
+}
+function scrollStripTo(k){
+  const w = $('#fl-stripwrap');
+  w.scrollLeft = Math.max(0, (k-1)*CW - w.clientWidth/2);
+}
+function renderFl(){
+  thumbBtns.forEach((b,i) => b.setAttribute('aria-pressed', i === fl.img ? 'true' : 'false'));
+  $('#fl-scale-note').textContent = fl.scaled ? '黑 = 0.0，白 = 1.0' : '黑 = 0，白 = 255';
+  drawGrid(); drawStrip(); drawLocal(); readFl();
+}
+function selectCell(r, c, fromStrip){
+  fl.r = Math.max(0, Math.min(27, r)); fl.c = Math.max(0, Math.min(27, c));
+  drawGrid(); drawStrip(); drawLocal(); readFl();
+  if (isFlat() && !fromStrip) scrollStripTo(selK());
+}
+const gridCv = $('#fl-grid');
+function cellAt(e){
+  const rc = gridCv.getBoundingClientRect(); const cs = rc.width/28;
+  return [Math.floor((e.clientY-rc.top)/cs), Math.floor((e.clientX-rc.left)/cs)];
+}
+let lastHover = '';
+gridCv.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || fl.anim) return;
+  const [r,c] = cellAt(e); const key = r+','+c;
+  if (key !== lastHover){ lastHover = key; selectCell(r,c); }
+});
+gridCv.addEventListener('pointerdown', e => { if (fl.anim) return; const [r,c] = cellAt(e); selectCell(r,c); });
+$('#fl-strip').addEventListener('pointerdown', e => {
+  if (!isFlat()) return;
+  const rc = e.currentTarget.getBoundingClientRect();
+  const i = Math.floor((e.clientX - rc.left)/CW);
+  if (i >= 0 && i < 784) selectCell(Math.floor(i/28), i%28, true);
+});
+$('#fl-scale').addEventListener('change', e => { fl.scaled = e.target.checked; renderFl(); });
+$('#fl-btn').addEventListener('click', () => {
+  const btn = $('#fl-btn');
+  if (fl.anim) return;
+  if (fl.moved === 28){
+    fl.moved = 0; btn.textContent = '攤平'; renderFl();
+    $('#fl-stripwrap').scrollTo({left:0}); return;
+  }
+  const done = () => { btn.disabled = false; btn.textContent = '還原成 28 × 28'; renderFl(); scrollStripTo(selK()); };
+  if (RM){ fl.moved = 28; done(); return; }
+  btn.disabled = true; fl.moved = 0;
+  const w = $('#fl-stripwrap');
+  fl.anim = setInterval(() => {
+    fl.moved++;
+    drawGrid(); drawStrip();
+    w.scrollLeft = Math.max(0, fl.moved*28*CW - w.clientWidth*0.85);
+    if (fl.moved >= 28){ clearInterval(fl.anim); fl.anim = null; done(); }
+  }, 85);
+  readFl();
+});
+(function(){
+  const b = D.baseline; const p = b.params.toLocaleString('en-US');
+  $('#fl-params').innerHTML = '這 784 個數字就是 <code>'+b.arch+'</code> MLP 的輸入。整個模型共 <b class="num">'+p+'</b> 個參數 = 784×128 + 128 + 128×10 + 10。';
+})();
+
+/* ================= 2 Softmax ================= */
+const SM = {L: D.example.logits.slice()};
+const TRUE = D.example.label_index;
+(function buildSm(){
+  const g = $('#sm-grid');
+  g.insertAdjacentHTML('beforeend',
+    '<div class="sm-row head"><span class="name">類別</span><span class="slider">分數（logit）</span><span class="val">分數</span><span class="sm">Softmax</span><span class="sg">Sigmoid</span></div>');
+  for (let i=0;i<10;i++){
+    g.insertAdjacentHTML('beforeend',
+      '<div class="sm-row'+(i===TRUE?' is-true':'')+'" id="smr-'+i+'">'+
+      '<label class="name" for="sm-'+i+'">'+CZ[i]+(i===TRUE?' <span class="tagline">正確答案</span>':'')+'<small>'+CE[i]+'</small></label>'+
+      '<input class="slider" type="range" id="sm-'+i+'" min="-25" max="10" step="0.001">'+
+      '<output class="val" id="smv-'+i+'" for="sm-'+i+'"></output>'+
+      '<div class="bar sm" aria-hidden="true"><i id="smb-'+i+'"></i><span id="smt-'+i+'"></span></div>'+
+      '<div class="bar sg" aria-hidden="true"><i id="sgb-'+i+'"></i><span id="sgt-'+i+'"></span></div></div>');
+  }
+  g.insertAdjacentHTML('beforeend', '<div class="sm-foot"><span class="a" id="sm-sumA"></span><span class="b" id="sm-sumB"></span></div>');
+  for (let i=0;i<10;i++){
+    const s = $('#sm-'+i);
+    s.addEventListener('input', () => { SM.L[i] = parseFloat(s.value); smUpdate(); });
+  }
+})();
+function smSetSliders(){ for (let i=0;i<10;i++) $('#sm-'+i).value = SM.L[i]; }
+function fmtP(v){ const x = v*100; if (x > 0 && x < 0.05) return '<0.1%'; return x.toFixed(1)+'%'; }
+function smUpdate(){
+  const L = SM.L, m = Math.max(...L);
+  const ex = L.map(x => Math.exp(x-m)); const s = ex.reduce((a,b)=>a+b,0);
+  const p = ex.map(x => x/s); const sg = L.map(x => 1/(1+Math.exp(-x)));
+  let a = 0; for (let i=1;i<10;i++) if (L[i] > L[a]) a = i;
+  for (let i=0;i<10;i++){
+    $('#smv-'+i).textContent = (L[i] >= 0 ? '+' : '')+L[i].toFixed(2);
+    $('#smb-'+i).style.width = (p[i]*100)+'%'; $('#smt-'+i).textContent = fmtP(p[i]);
+    $('#sgb-'+i).style.width = (sg[i]*100)+'%'; $('#sgt-'+i).textContent = fmtP(sg[i]);
+    $('#smr-'+i).classList.toggle('is-pred', i === a);
+  }
+  const sumS = p.reduce((x,y)=>x+y,0)*100, sumG = sg.reduce((x,y)=>x+y,0)*100;
+  const pt = p[TRUE], loss = -Math.log(pt);
+  const ptxt = pt >= 0.001 ? pt.toFixed(3) : pt.toExponential(2);
+  const ok = a === TRUE;
+  $('#sm-sum').innerHTML =
+    '<div><span class="k">模型的預測（argmax）</span><span class="v">'+CZ[a]+'</span></div>'+
+    '<div><span class="k">正確答案：'+CZ[TRUE]+'</span><span class="v '+(ok?'ok':'no')+'">'+(ok?'猜對':'猜錯')+'</span></div>'+
+    '<div class="loss"><span class="k">損失（loss）= −log(襯衫的 Softmax 機率)</span><span class="v num">−log('+ptxt+') = '+loss.toFixed(3)+'</span></div>'+
+    '<div><span class="k">Softmax 加起來</span><span class="v num">'+sumS.toFixed(0)+'%</span></div>'+
+    '<div><span class="k">Sigmoid 加起來</span><span class="v num">'+sumG.toFixed(0)+'%</span></div>';
+  $('#sm-sumA').innerHTML = 'Softmax 加起來 = <span class="num">'+sumS.toFixed(0)+'%</span>';
+  $('#sm-sumB').innerHTML = 'Sigmoid 加起來 = <span class="num">'+sumG.toFixed(0)+'%</span>';
+  let st = '';
+  if (ok) st = '完成！預測變成襯衫，損失降到 '+loss.toFixed(3)+'。';
+  else if (L[TRUE] > L[4]) st = '襯衫已經比外套高了，但「'+CZ[a]+'」的分數還更高。';
+  $('#sm-status').textContent = st;
+  $('#sm-status').style.color = ok ? 'var(--good)' : 'var(--ink)';
+}
+$('#sm-reset').addEventListener('click', () => { SM.L = D.example.logits.slice(); smSetSliders(); smUpdate(); });
+smSetSliders();
+
+/* ================= 共用折線圖 ================= */
+function pathOf(vals, X, Y, start){
+  start = start || 1; let d = '';
+  vals.forEach((v,i) => { d += (i ? 'L' : 'M')+X(i+start).toFixed(1)+','+Y(v).toFixed(1); });
+  return d;
+}
+function anchorFor(x, W){ return x > W*0.72 ? 'end' : (x < W*0.28 ? 'start' : 'middle'); }
+function chart(host, o){
+  const W = Math.max(260, host.clientWidth), H = o.h || 240;
+  const m = {l:42, r:14, t:22, b:34};
+  const X = e => m.l + (e-1)/(o.n-1)*(W-m.l-m.r);
+  const Y = v => m.t + (o.y1-v)/(o.y1-o.y0)*(H-m.t-m.b);
+  let s = '<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+o.label+'">';
+  o.ticks.forEach(t => {
+    s += '<line class="gl" x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+Y(t)+'" y2="'+Y(t)+'"/>';
+    s += '<text class="tk" x="'+(m.l-6)+'" y="'+(Y(t)+4)+'" text-anchor="end">'+o.fmt(t)+'</text>';
+  });
+  s += '<line class="ax" x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+(H-m.b)+'" y2="'+(H-m.b)+'"/>';
+  [1,5,10,15,20,25,30].forEach(e => {
+    s += '<line class="ax" x1="'+X(e)+'" x2="'+X(e)+'" y1="'+(H-m.b)+'" y2="'+(H-m.b+4)+'"/>';
+    s += '<text class="tk" x="'+X(e)+'" y="'+(H-m.b+16)+'" text-anchor="middle">'+e+'</text>';
+  });
+  s += '<text x="'+(W-m.r)+'" y="'+(H-2)+'" text-anchor="end">輪數（epoch）</text>';
+  if (o.under) s += o.under(X,Y,W,H,m);
+  o.series.forEach(se => {
+    s += '<path class="ln" d="'+pathOf(se.v, X, Y, se.start)+'" style="stroke:var('+se.color+');stroke-width:'+(se.w||2.5)+';'+(se.dash?'stroke-dasharray:'+se.dash+';':'')+(se.op?'opacity:'+se.op+';':'')+'"/>';
+  });
+  if (o.extra) s += o.extra(X,Y,W,H,m);
+  s += '</svg>';
+  host.innerHTML = s;
+  return {X, Y, W, H, m};
+}
+function dot(x, y, color, r){ return '<circle cx="'+x+'" cy="'+y+'" r="'+(r||4)+'" style="fill:var(--bg);stroke:var('+color+');stroke-width:2.5"/>'; }
+function label(x, y, txt, W, anchor){ return '<text class="an" x="'+x+'" y="'+y+'" text-anchor="'+(anchor||anchorFor(x,W))+'">'+txt+'</text>'; }
+function vline(X, e, m, H, W, txt){
+  const x = X(e);
+  return '<line class="vl" x1="'+x+'" x2="'+x+'" y1="'+(m.t-4)+'" y2="'+(H-m.b)+'"/>' +
+    (txt ? '<text class="an" x="'+x+'" y="'+(m.t-8)+'" text-anchor="'+anchorFor(x,W)+'" style="fill:var(--accent-text)">'+txt+'</text>' : '');
+}
+function argmin(a){ let k=0; a.forEach((v,i)=>{ if (v < a[k]) k = i; }); return k; }
+function argmax(a){ let k=0; a.forEach((v,i)=>{ if (v > a[k]) k = i; }); return k; }
+
+/* ================= 3 過擬合 ================= */
+const OV = [
+  {key:'② Dropout', color:'--c3'},
+  {key:'③ 權重衰減', color:'--c4'},
+  {key:'④ SGD+Momentum', color:'--c5'}
+];
+const of = {ep:30, on:{}};
+$('#of-setup').textContent = '目前顯示實驗 ① 過擬合：'+D.experiment_setup['① 過擬合']+'。';
+(function(){
+  const box = $('#of-ov');
+  box.insertAdjacentHTML('beforeend', '<p class="small" style="grid-column:1/-1;margin:0">疊上其他實驗的驗證損失（虛線）比較：</p>');
+  OV.forEach((o,i) => {
+    const h = D.experiments[o.key].history.val_loss; const k = argmin(h);
+    box.insertAdjacentHTML('beforeend',
+      '<label class="check" for="ov-'+i+'"><input type="checkbox" id="ov-'+i+'"><span><i class="sw dash" style="border-color:var('+o.color+')"></i>'+o.key+
+      '<small>'+D.experiment_setup[o.key]+'；最低 '+f3(h[k])+'（第 '+(k+1)+' 輪）</small></span></label>');
+    $('#ov-'+i).addEventListener('change', e => { of.on[o.key] = e.target.checked; ofRender(); });
+  });
+})();
+const lossMin = argmin(H1.val_loss), accMax = argmax(H1.val_acc);
+let ofGeo = {};
+function ofRender(){
+  const e = of.ep, i = e-1;
+  const ser = [];
+  OV.forEach(o => { if (of.on[o.key]) ser.push({v:D.experiments[o.key].history.val_loss, color:o.color, dash:'6 4', w:2}); });
+  ser.push({v:H1.train_loss, color:'--train'});
+  ser.push({v:H1.val_loss, color:'--val', dash:'7 5'});
+  ofGeo.loss = chart($('#of-loss'), {n:30, y0:0, y1:1.0, ticks:[0,0.2,0.4,0.6,0.8,1.0], fmt:t=>t.toFixed(1), label:'損失曲線', series:ser,
+    extra:(X,Y,W,H,m) => {
+      let s = vline(X, e, m, H, W, '第 '+e+' 輪');
+      s += dot(X(lossMin+1), Y(H1.val_loss[lossMin]), '--val', 5);
+      s += label(X(lossMin+1), Y(H1.val_loss[lossMin])+22, '最低：第 '+(lossMin+1)+' 輪 '+f3(H1.val_loss[lossMin]), W, 'middle');
+      s += dot(X(30), Y(H1.val_loss[29]), '--val', 5);
+      s += label(X(30)-8, Y(H1.val_loss[29])-12, '第 30 輪 '+f3(H1.val_loss[29]), W, 'end');
+      OV.forEach(o => { if (of.on[o.key]) s += '<circle cx="'+X(e)+'" cy="'+Y(D.experiments[o.key].history.val_loss[i])+'" r="3.5" style="fill:var('+o.color+')"/>'; });
+      s += '<circle cx="'+X(e)+'" cy="'+Y(H1.train_loss[i])+'" r="4" style="fill:var(--train)"/>';
+      s += '<circle cx="'+X(e)+'" cy="'+Y(H1.val_loss[i])+'" r="4" style="fill:var(--val)"/>';
+      return s;
+    }});
+  ofGeo.acc = chart($('#of-acc'), {n:30, y0:0.6, y1:1.0, ticks:[0.6,0.7,0.8,0.9,1.0], fmt:t=>Math.round(t*100)+'%', label:'準確率曲線',
+    series:[{v:H1.train_acc, color:'--train'},{v:H1.val_acc, color:'--val', dash:'7 5'}],
+    extra:(X,Y,W,H,m) => {
+      let s = vline(X, e, m, H, W, '第 '+e+' 輪');
+      s += dot(X(accMax+1), Y(H1.val_acc[accMax]), '--val', 5);
+      s += label(X(accMax+1), Y(H1.val_acc[accMax])+22, '最高：第 '+(accMax+1)+' 輪 '+pct1(H1.val_acc[accMax]), W, 'middle');
+      const xt = X(30), yt = Y(H1.train_acc[29]), yv = Y(H1.val_acc[29]);
+      const gap = ((H1.train_acc[29]-H1.val_acc[29])*100).toFixed(1);
+      s += '<line x1="'+(xt+7)+'" x2="'+(xt+7)+'" y1="'+yt+'" y2="'+yv+'" style="stroke:var(--ink);stroke-width:2"/>';
+      s += '<line x1="'+(xt+3)+'" x2="'+(xt+11)+'" y1="'+yt+'" y2="'+yt+'" style="stroke:var(--ink);stroke-width:2"/>';
+      s += '<line x1="'+(xt+3)+'" x2="'+(xt+11)+'" y1="'+yv+'" y2="'+yv+'" style="stroke:var(--ink);stroke-width:2"/>';
+      s += label(xt-6, (yt+yv)/2+4, '第 30 輪差距 '+gap+' 個百分點', W, 'end');
+      s += '<circle cx="'+X(e)+'" cy="'+Y(H1.train_acc[i])+'" r="4" style="fill:var(--train)"/>';
+      s += '<circle cx="'+X(e)+'" cy="'+Y(H1.val_acc[i])+'" r="4" style="fill:var(--val)"/>';
+      return s;
+    }});
+  const tl = H1.train_loss[i], vl = H1.val_loss[i], ta = H1.train_acc[i], va = H1.val_acc[i];
+  const gap = (ta - va)*100;
+  const gapTxt = (gap < 0 ? '−'+Math.abs(gap).toFixed(1) : gap.toFixed(1));
+  $('#of-ro').innerHTML =
+    '<div><dt>訓練損失</dt><dd>'+f3(tl)+'</dd></div>'+
+    '<div><dt>驗證損失</dt><dd>'+f3(vl)+'</dd></div>'+
+    '<div><dt>訓練準確率</dt><dd>'+pct1(ta)+'</dd></div>'+
+    '<div><dt>驗證準確率</dt><dd>'+pct1(va)+'</dd></div>'+
+    '<div class="hl"><dt>訓練與驗證準確率差距</dt><dd>'+gapTxt+' <small>個百分點'+(gap < 0 ? '（驗證反而較高）' : '')+'</small></dd></div>';
+  $('#of-ep-out').textContent = e;
+}
+$('#of-ep').addEventListener('input', e => { of.ep = parseInt(e.target.value,10); ofRender(); });
+['#of-loss','#of-acc'].forEach((sel, idx) => {
+  const el = $(sel);
+  const fromX = (ev) => {
+    const g = idx ? ofGeo.acc : ofGeo.loss; if (!g) return;
+    const rc = el.getBoundingClientRect(); const x = ev.clientX - rc.left;
+    const e = Math.round((x - g.m.l)/(g.W - g.m.l - g.m.r)*29) + 1;
+    const c = Math.max(1, Math.min(30, e));
+    if (c !== of.ep){ of.ep = c; $('#of-ep').value = c; ofRender(); }
+  };
+  el.addEventListener('pointerdown', fromX);
+  el.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse' ? ev.buttons === 1 : true) fromX(ev); });
+});
+
+/* ================= 4 Dropout ================= */
+const NET = [4,6,6,3], NX = [40,133,227,320];
+const dv = {mode:'train', drop:[[0,2,4],[1,3,5]], batch:1, p:0.5, vals:D.dropout_demo.train_output_seed0.slice(), seed:true, sum:0, cnt:0};
+dv.sum = dv.vals.reduce((a,b)=>a+b,0); dv.cnt = 10;
+function pick3(prev){
+  let s;
+  do {
+    const a = [0,1,2,3,4,5];
+    for (let i=5;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; }
+    s = a.slice(0,3).sort((x,y)=>x-y);
+  } while (prev && s.join() === prev.join());
+  return s;
+}
+const ny = (n, i) => 100 + (i - (n-1)/2)*32;
+function drawNet(){
+  const off = (l, i) => dv.mode === 'train' && (l === 1 || l === 2) && dv.drop[l-1].includes(i);
+  let s = '';
+  for (let l=0;l<3;l++) for (let i=0;i<NET[l];i++) for (let j=0;j<NET[l+1];j++){
+    if (off(l,i) || off(l+1,j)) continue;
+    s += '<line class="edge" x1="'+NX[l]+'" y1="'+ny(NET[l],i)+'" x2="'+NX[l+1]+'" y2="'+ny(NET[l+1],j)+'"/>';
+  }
+  for (let l=0;l<4;l++) for (let i=0;i<NET[l];i++){
+    const x = NX[l], y = ny(NET[l],i), o = off(l,i);
+    s += '<circle class="node'+((l===0||l===3)?' io':'')+(o?' off':'')+'" cx="'+x+'" cy="'+y+'" r="11"/>';
+    if (o) s += '<line class="x" x1="'+(x-8)+'" y1="'+(y-8)+'" x2="'+(x+8)+'" y2="'+(y+8)+'"/><line class="x" x1="'+(x+8)+'" y1="'+(y-8)+'" x2="'+(x-8)+'" y2="'+(y+8)+'"/>';
+  }
+  ['輸入 4','隱藏層 1','隱藏層 2','輸出 3'].forEach((t,l) => { s += '<text x="'+NX[l]+'" y="218" text-anchor="middle">'+t+'</text>'; });
+  $('#do-svg').innerHTML = s;
+  const nm = a => a.map(i => i+1).join('、');
+  $('#do-status').innerHTML = dv.mode === 'train'
+    ? '<b>第 '+dv.batch+' 批</b>：隱藏層 1 關掉第 '+nm(dv.drop[0])+' 個，隱藏層 2 關掉第 '+nm(dv.drop[1])+' 個。<br><span class="small">每一批關掉的都不一樣，網路不能只靠某幾個節點。</span>'
+    : '<b>評估模式</b>：12 個隱藏節點全部都在工作。<br><span class="small">按「下一批」也不會改變。</span>';
+}
+function fmtN(v){ return Number.isInteger(v) ? String(v) : v.toFixed(2); }
+function drawNums(){
+  $('#do-in').innerHTML = D.dropout_demo.input.map(v => '<div>'+fmtN(v)+'</div>').join('');
+  $('#do-out').innerHTML = dv.vals.map(v => '<div class="'+(v===0?'zero':'')+'">'+fmtN(v)+'</div>').join('');
+  const sc = 1/(1-dv.p);
+  $('#do-arrow').innerHTML = dv.mode === 'train'
+    ? '↓ Dropout(p = '+dv.p.toFixed(2)+')，<code>train</code> 模式：每個數字有 '+Math.round(dv.p*100)+'% 機率變成 0，留下的放大成 1 ÷ (1 − '+dv.p.toFixed(2)+') = '+(Number.isInteger(sc)?sc:sc.toFixed(2))
+    : '↓ Dropout(p = '+dv.p.toFixed(2)+')，<code>eval</code> 模式：原封不動';
+  const mean = dv.vals.reduce((a,b)=>a+b,0)/10;
+  $('#do-stats').innerHTML =
+    '<span>這次 10 個數字的平均 = <b>'+mean.toFixed(2)+'</b></span>'+
+    '<span>累計抽了 '+(dv.cnt/10)+' 次，全部數字的平均 = <b>'+(dv.sum/dv.cnt).toFixed(3)+'</b></span>';
+  $('#do-seed').textContent = dv.seed ? '目前顯示的是 notebook 用 seed 0 的實際輸出。' : (dv.mode === 'train' ? '多抽幾次，累計平均會越來越接近 1。' : '');
+}
+function sample(){
+  if (dv.mode === 'eval') return D.dropout_demo.eval_output.slice();
+  const sc = 1/(1-dv.p);
+  return Array.from({length:10}, () => Math.random() < dv.p ? 0 : sc);
+}
+function resetStats(){ dv.sum = 0; dv.cnt = 0; }
+function drawOnce(){ dv.seed = false; dv.vals = sample(); dv.sum += dv.vals.reduce((a,b)=>a+b,0); dv.cnt += 10; }
+function setMode(m){
+  if (dv.mode === m) return;
+  dv.mode = m;
+  $('#do-train').setAttribute('aria-pressed', m === 'train'); $('#do-eval').setAttribute('aria-pressed', m === 'eval');
+  resetStats(); drawOnce(); drawNet(); drawNums();
+}
+$('#do-train').addEventListener('click', () => setMode('train'));
+$('#do-eval').addEventListener('click', () => setMode('eval'));
+$('#do-next').addEventListener('click', () => {
+  if (dv.mode === 'train'){ dv.drop = [pick3(dv.drop[0]), pick3(dv.drop[1])]; dv.batch++; }
+  drawNet();
+});
+$('#do-p').addEventListener('input', e => {
+  dv.p = Math.round(parseFloat(e.target.value)*100)/100;
+  $('#do-p-out').textContent = dv.p.toFixed(2);
+  resetStats(); drawOnce(); drawNums();
+});
+$('#do-draw').addEventListener('click', () => { drawOnce(); drawNums(); });
+$('#do-draw100').addEventListener('click', () => { for (let k=0;k<100;k++) drawOnce(); drawNums(); });
+
+/* ================= 5 提早停止 ================= */
+const VL = H1.val_loss;
+function simulate(P){
+  let best = Infinity, bestEp = 0, wait = 0;
+  for (let e=1;e<=VL.length;e++){
+    const v = VL[e-1];
+    if (v < best){ best = v; bestEp = e; wait = 0; }
+    else { wait++; if (wait >= P) return {stop:e, back:bestEp, best}; }
+  }
+  return {stop:null, back:bestEp, best};
+}
+const es = {P:3, timer:null, ep:0, best:Infinity, bestEp:0, wait:0, stopped:false, rows:[]};
+function esInit(){
+  esStopTimer();
+  Object.assign(es, {ep:0, best:Infinity, bestEp:0, wait:0, stopped:false, rows:[]});
+  esRender();
+}
+function esStopTimer(){ if (es.timer){ clearInterval(es.timer); es.timer = null; } }
+function esStep(){
+  if (es.stopped || es.ep >= VL.length){ esStopTimer(); esRender(); return; }
+  es.ep++; const v = VL[es.ep-1];
+  let act, type;
+  if (v < es.best){ es.best = v; es.bestEp = es.ep; es.wait = 0; act = '創新低，存下權重'; type = 'new'; }
+  else {
+    es.wait++;
+    if (es.wait >= es.P){ es.stopped = true; act = '停止，退回第 '+es.bestEp+' 輪'; type = 'stop'; }
+    else { act = '繼續（'+es.wait+'/'+es.P+'）'; type = 'wait'; }
+  }
+  es.rows.push({ep:es.ep, v, best:es.best, bestEp:es.bestEp, wait:es.wait, act, type});
+  if (es.stopped || es.ep >= VL.length) esStopTimer();
+  esRender();
+}
+function esRender(){
+  $('#es-p-out').textContent = es.P;
+  const runBtn = $('#es-run');
+  const finished = es.stopped || es.ep >= VL.length;
+  runBtn.textContent = es.timer ? '暫停' : (finished ? '已停止' : (es.ep > 0 ? '繼續' : '開始'));
+  runBtn.disabled = finished; $('#es-next').disabled = finished || !!es.timer;
+  const ep = es.ep;
+  chart($('#es-chart'), {n:30, y0:0.40, y1:0.67, h:260, ticks:[0.40,0.45,0.50,0.55,0.60,0.65], fmt:t=>t.toFixed(2), label:'驗證損失與提早停止',
+    series: [{v:VL, color:'--line-strong', dash:'4 5', w:2}].concat(ep ? [{v:VL.slice(0,ep), color:'--val', dash:'7 5', w:2.5}] : []),
+    extra:(X,Y,W,H,m) => {
+      let s = '';
+      for (let e=1;e<=ep;e++) s += '<circle cx="'+X(e)+'" cy="'+Y(VL[e-1])+'" r="3" style="fill:var(--val)"/>';
+      if (!es.stopped && ep > 0){
+        s += vline(X, ep, m, H, W, '第 '+ep+' 輪');
+        s += dot(X(es.bestEp), Y(es.best), '--accent-text', 6);
+      }
+      if (es.stopped){
+        s += '<line x1="'+X(ep)+'" x2="'+X(ep)+'" y1="'+(m.t-4)+'" y2="'+(H-m.b)+'" style="stroke:var(--bad);stroke-width:2;stroke-dasharray:5 4"/>';
+        s += '<text class="an" x="'+X(ep)+'" y="'+(m.t-8)+'" text-anchor="'+anchorFor(X(ep),W)+'" style="fill:var(--bad)">第 '+ep+' 輪停止</text>';
+        s += dot(X(es.bestEp), Y(es.best), '--accent-text', 7);
+        s += label(X(es.bestEp), Y(es.best)+24, '退回第 '+es.bestEp+' 輪 '+f3(es.best), W, X(es.bestEp) < W*0.25 ? 'start' : 'middle');
+        s += label(X(30)-6, Y(VL[29])-12, '第 30 輪 '+f3(VL[29]), W, 'end');
+      }
+      return s;
+    }});
+  const tb = $('#es-tb');
+  if (!es.rows.length){
+    tb.innerHTML = '<tr><td colspan="5" class="empty">按「開始」自動往前跑（每 0.4 秒一輪），或按「下一輪」自己一步一步走。</td></tr>';
+  } else {
+    tb.innerHTML = es.rows.map(r => {
+      const restore = es.stopped && r.ep === es.bestEp;
+      return '<tr class="'+r.type+(restore?' restore':'')+'"><td class="n">'+r.ep+'</td><td class="n">'+f3(r.v)+'</td><td class="n">'+f3(r.best)+' <span class="small bk">(第'+r.bestEp+'輪)</span></td><td class="n">'+r.wait+'</td><td class="act">'+r.act+(restore?'<span class="rtag">退回這輪</span>':'')+'</td></tr>';
+    }).join('');
+    const tw = $('#es-tw'); tw.scrollTop = tw.scrollHeight;
+  }
+  let note = '';
+  if (es.stopped){
+    note = '在第 <b>'+ep+'</b> 輪停下，退回第 <b>'+es.bestEp+'</b> 輪（驗證損失 '+f3(es.best)+'）。沒停的話會練到第 30 輪，驗證損失 '+f3(VL[29])+'。';
+  } else if (ep > 0){
+    note = '目前最低紀錄：第 '+es.bestEp+' 輪 '+f3(es.best)+'，已連續 '+es.wait+' 輪沒進步（patience = '+es.P+'）。';
+  } else {
+    note = 'patience = '+es.P+'：連續 '+es.P+' 輪沒創新低就停。';
+  }
+  $('#es-note').innerHTML = note;
+}
+$('#es-p').addEventListener('input', e => { es.P = parseInt(e.target.value,10); esInit(); });
+$('#es-run').addEventListener('click', () => {
+  if (es.timer){ esStopTimer(); esRender(); return; }
+  es.timer = setInterval(esStep, 400); esStep();
+});
+$('#es-next').addEventListener('click', () => { esStep(); });
+$('#es-reset').addEventListener('click', () => esInit());
+$('#es-ref').innerHTML = [1,2,3,4,5,6,7,8].map(P => {
+  const r = simulate(P);
+  return '<tr'+(P===3?' class="restore"':'')+'><td class="n">'+P+'</td><td class="n">'+(r.stop===null?'沒停':r.stop)+'</td><td class="n">'+r.back+'</td><td class="n">'+f3(r.best)+'</td></tr>';
+}).join('');
+
+/* ================= 全頁 ================= */
+function setNavH(){ document.documentElement.style.setProperty('--navh', $('#secnav').offsetHeight+'px'); }
+function renderAll(){ setNavH(); renderFl(); smUpdate(); ofRender(); drawNet(); drawNums(); esRender(); }
+renderAll();
+let lastW = window.innerWidth, rq = 0;
+window.addEventListener('resize', () => {
+  if (window.innerWidth === lastW) return; lastW = window.innerWidth;
+  cancelAnimationFrame(rq); rq = requestAnimationFrame(renderAll);
+});
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderAll);
+new MutationObserver(renderAll).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+const links = [...document.querySelectorAll('#secnav a')];
+const io = new IntersectionObserver(ents => {
+  ents.forEach(en => { if (en.isIntersecting){ links.forEach(a => a.classList.toggle('cur', a.getAttribute('href') === '#'+en.target.id)); } });
+}, {rootMargin:'-30% 0px -60% 0px'});
+document.querySelectorAll('.sec').forEach(s => io.observe(s));
+function goHash(){
+  const id = location.hash.slice(1); if (!id) return;
+  const el = document.getElementById(id); if (el) el.scrollIntoView({behavior:'auto', block:'start'});
+}
+goHash();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { renderAll(); goHash(); });
+})();
+</script>
